@@ -281,9 +281,57 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     function cleanShow(n){return n.replace(/[._]+/g,' ').replace(/\s+/g,' ').replace(/[\s.:–—-]+$/g,'').trim()}
     function parseEpisode(name){const m=episodeMatch(name);return m?{show:cleanShow(name.slice(0,m.index))||cleanShow(name),season:m.season,episode:m.episode}:{show:cleanShow(name),season:1,episode:1}}
     function classify(name,group,url){const file=/\.(mp4|mkv|avi|mov|wmv|flv|mpg|mpeg|m4v)(?:\?|$)/i.test(url),sg=/\b(s[eé]ries?|novelas?|doramas?|temporadas?|epis[oó]dios?)\b/i.test(group),mg=/\b(filmes?|movies?|cinema|vod)\b/i.test(group);if(/\/series\//i.test(url))return'series';if(episodeMatch(name)&&(sg||file))return'series';if(sg&&!mg&&file)return'series';if(/\/movie\//i.test(url)||file)return'movie';return'live'}
-    function parseM3U(text){const out=[];let info=null;for(const raw of text.split(/\r?\n/)){const line=raw.trim();if(line.startsWith('#EXTINF')){const attr=k=>line.match(new RegExp('(?:^|\\s)'+k+'=["\']([^"\']*)','i'))?.[1]||'';const comma=line.lastIndexOf(',');info={name:(comma>=0?line.slice(comma+1):'').trim()||attr('tvg-name'),logo:attr('tvg-logo'),group:attr('group-title')||'Sem categoria'}}else if(line&&!line.startsWith('#')&&info){out.push({id:String(out.length),...info,url:line,kind:classify(info.name,info.group,line)});info=null}}return out}
+    function parseM3U(source){
+      const text=String(source||'').replace(/^\\uFEFF/,'').replace(/\\r/g,'');
+      const lines=text.split('\\n'),out=[];
+      let info=null,lastGroup='';
+      const unquote=value=>String(value||'').replace(/^["']|["']$/g,'').trim();
+      const attrs=line=>{
+        const result={},re=/([\\w-]+)\\s*=\\s*("[^"]*"|'[^']*'|[^\\s]*)/g;
+        let match;while((match=re.exec(line)))result[match[1].toLowerCase()]=unquote(match[2]);
+        return result;
+      };
+      const add=(url,meta)=>{
+        const target=String(url||'').trim();if(!target||target.startsWith('#'))return;
+        let parsed;try{parsed=new URL(target,location.href)}catch{return}
+        if(!['http:','https:'].includes(parsed.protocol))return;
+        const name=String(meta.name||meta.attrs?.['tvg-name']||'').trim()||('Canal '+(out.length+1));
+        const group=String(meta.group||meta.attrs?.['group-title']||lastGroup||'Sem categoria').trim();
+        const logo=String(meta.attrs?.['tvg-logo']||'').trim();
+        out.push({id:String(out.length),name,logo,group,url:target,kind:classify(name,group,target)});
+      };
+      for(const raw of lines){
+        const line=raw.trim();if(!line)continue;
+        if(/^#EXTGRP:/i.test(line)){lastGroup=line.slice(line.indexOf(':')+1).trim()||lastGroup;continue}
+        if(/^#EXTINF(?::|\\s|$)/i.test(line)){
+          const comma=line.indexOf(','),metadata=comma>=0?line.slice(0,comma):line;
+          info={attrs:attrs(metadata),name:comma>=0?line.slice(comma+1).trim():'',group:''};continue;
+        }
+        if(line.startsWith('#'))continue;
+        if(info){add(line,info);info=null}
+        else if(/^https?:\\/\\//i.test(line))add(line,{name:'',group:lastGroup,attrs:{}});
+      }
+      return out;
+    }
     function groupM3USeries(items){const groups=new Map();for(const item of items){const parsed=parseEpisode(item.name),key=norm(parsed.show).replace(/[^a-z0-9]+/g,' ');let g=groups.get(key);if(!g){g={id:'m3u-'+item.id,name:parsed.show,cover:item.logo,plot:'',genre:'',cast:'',rating:'',categoryId:item.group,categoryIds:[item.group],seasons:{}};groups.set(key,g)}else if(!g.categoryIds.includes(item.group))g.categoryIds.push(item.group);if(!g.cover)g.cover=item.logo;const season=String(parsed.season),eps=g.seasons[season]||[];eps.push({id:item.id,title:item.name,num:String(episodeMatch(item.name)?parsed.episode:eps.length+1),url:item.url,img:item.logo,ext:/\.([a-z0-9]{2,4})(?:\?|$)/i.exec(item.url)?.[1]||'mp4',plot:''});g.seasons[season]=eps}for(const g of groups.values()){for(const eps of Object.values(g.seasons))eps.sort((a,b)=>+a.num-+b.num||a.title.localeCompare(b.title,'pt-BR',{numeric:true}));g.seasons=Object.fromEntries(Object.entries(g.seasons).sort(([a],[b])=>+a-+b))}return[...groups.values()]}
-    async function m3uItems(p){if(!m3uCache.has(p.url)){const promise=fetchText(p.url).then(t=>{if(!t.includes('#EXTINF'))throw new Error('Seu arquivo é inválido');return parseM3U(t)});promise.catch(()=>m3uCache.delete(p.url));m3uCache.set(p.url,promise)}return m3uCache.get(p.url)}
+    async function m3uItems(p){
+      if(!m3uCache.has(p.url)){
+        const promise=fetchText(p.url).then(raw=>{
+          const t=String(raw||'').replace(/^\\uFEFF/,'').trim();
+          if(!t)throw new Error('O provedor retornou uma playlist vazia.');
+          if(/^<!doctype html|^<html|<body[\\s>]/i.test(t))throw new Error('O provedor retornou uma página HTML em vez da playlist M3U. Confira o endereço e os dados de acesso.');
+          if(/^[{[]/.test(t)&&!/^#EXTM3U/i.test(t))throw new Error('O provedor retornou JSON em vez de uma playlist M3U.');
+          const items=parseM3U(t);
+          if(!items.length){
+            if(!/^#EXTM3U/i.test(t)&&!/^#EXTINF/i.test(t))throw new Error('Resposta não reconhecida como M3U. Confira se o link é completo e está ativo.');
+            throw new Error('A playlist foi recebida, mas não contém canais com endereços HTTP/HTTPS válidos.');
+          }
+          return items;
+        });
+        promise.catch(()=>m3uCache.delete(p.url));m3uCache.set(p.url,promise);
+      }
+      return m3uCache.get(p.url);
+    }
     async function ensureCatalog(kind){const p=profile();if(!p)throw new Error('Nenhum acesso selecionado');const key=p.id+':'+kind;if(catalogCache.has(key))return catalogCache.get(key);const promise=(async()=>{let cats,items;if(p.type==='m3u'){const all=(await m3uItems(p)).filter(i=>i.kind===kind);cats=[...new Set(all.map(i=>i.group))].map(name=>({id:name,name}));if(kind==='series'){items=groupM3USeries(all).map(g=>({id:g.id,name:g.name,logo:g.cover,categoryId:g.categoryId,categoryIds:g.categoryIds,details:g}))}else items=all.map(i=>({id:i.id,name:i.name,logo:i.logo,categoryId:i.group,categoryIds:[i.group],url:i.url,ext:'mp4'}))}else{const actions={live:['get_live_categories','get_live_streams'],movie:['get_vod_categories','get_vod_streams'],series:['get_series_categories','get_series']}[kind];const [cr,ir]=await Promise.all([xt(p,actions[0]),xt(p,actions[1])]);cats=(Array.isArray(cr)?cr:[]).map(c=>({id:String(c.category_id??''),name:String(c.category_name??'') }));items=(Array.isArray(ir)?ir:[]).map(r=>{const listed=Array.isArray(r.category_ids)?r.category_ids.map(String):[],primary=String(r.category_id??listed[0]??'');return{id:String(r.stream_id??r.series_id??''),name:String(r.name??''),logo:String(r.stream_icon??r.cover??''),categoryId:primary,categoryIds:[...new Set([primary,...listed].filter(Boolean))],rating:String(r.rating??''),ext:String(r.container_extension??'')}})}return{cats,items}})();promise.catch(()=>catalogCache.delete(key));catalogCache.set(key,promise);return promise}
     function savedKey(kind,id){return kind+':'+id}
     function isFav(kind,id){const pid=state.activeId||'';return(state.favorites[pid]||[]).some(i=>i.key===savedKey(kind,id))}
