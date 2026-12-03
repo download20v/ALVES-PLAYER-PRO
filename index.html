@@ -25,6 +25,8 @@
     @media(max-width:760px){.catalog-layout{grid-template-columns:1fr}.categories{position:static;max-height:none}.category-list{flex-direction:row;overflow:auto}.category{flex:none;width:auto}.category .count{display:none}.grid.live{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.vod{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.secondary{grid-template-columns:repeat(3,1fr)}.login-page{grid-template-columns:1fr}.details{grid-template-columns:150px minmax(0,1fr)}}
     @media(orientation:portrait) and (max-width:900px){#sidebar{display:none}#topbar{display:block}#main{margin-left:0;padding:14px}.page-title{font-size:20px}.tiles{grid-template-columns:1fr}.tile{min-height:105px}.tiles.secondary{grid-template-columns:repeat(2,1fr)}.login-page{min-height:auto;gap:22px}.grid.live{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.vod{grid-template-columns:repeat(3,minmax(0,1fr))}.toolbar{grid-template-columns:1fr}.details{grid-template-columns:1fr}.details .cover{width:160px}.episodes{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.settings-grid .wide{grid-column:auto}.brand{font-size:24px}.brand img{width:120px}.pro{font-size:16px}}
   </style>
+  <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -70,7 +72,7 @@
     <div class="player-box" id="player-box">
       <div class="player-top"><span id="player-title" class="player-title"></span><button id="player-close" class="btn icon-btn" aria-label="Fechar player"><svg class="icon"><use href="#i-close"/></svg></button></div>
       <video id="video" controls playsinline autoplay></video>
-      <div class="player-tools"><select id="speed" aria-label="Velocidade" style="width:auto"><option value="0.5">0.5x</option><option value="1" selected>Normal</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select><button id="fullscreen-btn" class="btn" aria-label="Tela cheia"><svg class="icon"><use href="#i-full"/></svg></button></div>
+      <div class="player-tools"><select id="player-engine" aria-label="Player web" title="Escolher player" style="width:auto;max-width:145px"><option value="auto">Automático</option><option value="videojs">Video.js</option><option value="plyr">Plyr</option><option value="shaka">Shaka Player</option></select><select id="speed" aria-label="Velocidade" style="width:auto"><option value="0.5">0.5x</option><option value="1" selected>Normal</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select><button id="fullscreen-btn" class="btn" aria-label="Tela cheia"><svg class="icon"><use href="#i-full"/></svg></button></div>
       <div id="player-error" class="player-error hidden"></div>
     </div>
   </div>
@@ -81,6 +83,9 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
 //# sourceMappingURL=hls.min.js.map
 </script>
   <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
+  <script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.12.8/shaka-player.compiled.js"></script>
   <script>
   (()=>{
     'use strict';
@@ -99,7 +104,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     const profile=()=>state.profiles.find(p=>p.id===state.activeId)||null;
     const catalogCache=new Map(),m3uCache=new Map(),ui={live:{},movie:{},series:{}};
     for(const k of Object.keys(ui))ui[k]={cat:'all',q:'',catQ:'',sort:'name-asc',limit:120};
-    let loginMode='xtream',renderToken=0,seriesContext=null,hls=null,playback=null,toastTimer,lastPositionSave=0;
+    let loginMode='xtream',renderToken=0,seriesContext=null,hls=null,playback=null,toastTimer,lastPositionSave=0,videoJsPlayer=null,plyrPlayer=null,shakaPlayer=null,currentPlayerEngine='auto',activePlayback=null;
     const catalogData={live:null,movie:null,series:null};
     function toast(message){const el=$('#toast');el.textContent=message;el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),3200)}
     function applyTheme(){document.documentElement.dataset.theme=state.settings.theme||'classic'}
@@ -158,13 +163,50 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     async function openItem(kind,id){if(kind==='live'){let item=findSavedOrItem(kind,id);if(!item){const d=await ensureCatalog(kind);catalogData[kind]=d;item=d.items.find(i=>i.id===id)}if(item)playList([item],0,kind)}else if(kind==='movie')go('movie-details/'+encodeURIComponent(id));else go('series-details/'+encodeURIComponent(id))}
     function playList(list,index,kind){const item=list[index];if(!item)return;const p=profile();playback={list,index,kind,item};addRecent(kind==='series'&&seriesContext?{id:seriesContext.id,name:seriesContext.d.name,logo:seriesContext.d.cover}:item,kind);const src=item.url||streamUrl(p,kind==='series'?'episode':kind,item.id,item.ext);showPlayer(src,item.title||item.name,kind==='live',`${p.id}:${kind}:${item.id}`)}
     let mpegPlayer=null;
-    function destroyStreamPlayers(){if(hls){hls.destroy();hls=null}if(mpegPlayer){try{mpegPlayer.pause();mpegPlayer.unload();mpegPlayer.detachMediaElement();mpegPlayer.destroy()}catch{}mpegPlayer=null}}
+    function destroyStreamPlayers(){
+      if(hls){try{hls.destroy()}catch{}hls=null}
+      if(mpegPlayer){try{mpegPlayer.pause();mpegPlayer.unload();mpegPlayer.detachMediaElement();mpegPlayer.destroy()}catch{}mpegPlayer=null}
+      if(shakaPlayer){try{shakaPlayer.destroy()}catch{}shakaPlayer=null}
+      if(plyrPlayer){try{plyrPlayer.destroy()}catch{}plyrPlayer=null}
+      if(videoJsPlayer){try{videoJsPlayer.dispose()}catch{}videoJsPlayer=null}
+      const box=$('#player-box');
+      if(box&&!box.querySelector('#video')){const v=document.createElement('video');v.id='video';v.controls=true;v.playsInline=true;v.autoplay=true;box.insertBefore(v,$('.player-tools'))}
+      video=$('#video');
+    }
     function showPlayer(src,title,live,resumeKey){
       closePlayer(false);$('#player-title').textContent=title;$('#player-error').classList.add('hidden');$('#player-modal').classList.remove('hidden');
       video.playbackRate=1;video.autoplay=true;video.muted=true;video.playsInline=true;$('#speed').value='1';
+      activePlayback={src,title,live,resumeKey};
+      $('#player-engine').value=currentPlayerEngine;
       let fallbackUsed=false;
       const autoPlay=()=>video.play().then(()=>{video.muted=false}).catch(()=>{video.muted=true;video.play().catch(()=>{})});
       const startNative=(url=src)=>{destroyStreamPlayers();video.src=proxyUrl(url);video.load();autoPlay()};
+      const startVideoJs=(url=src)=>{
+        if(!window.videojs){playerError('Video.js não carregou. Confira a conexão.');return}
+        destroyStreamPlayers();
+        try{videoJsPlayer=window.videojs(video,{controls:true,autoplay:true,fluid:true,liveui:!!live,html5:{vhs:{overrideNative:true}}});
+          const type=/\.m3u8(?:\?|$)/i.test(url)?'application/x-mpegURL':/\.mpd(?:\?|$)/i.test(url)?'application/dash+xml':'';
+          videoJsPlayer.src({src:proxyUrl(url),...(type?{type}:{})});videoJsPlayer.ready(()=>videoJsPlayer.play().catch(()=>{}));
+          videoJsPlayer.on('error',()=>{const e=videoJsPlayer.error();playerError('Video.js: '+(e?.message||'falha ao carregar o fluxo.'))});
+        }catch(e){playerError('Falha ao iniciar Video.js: '+e.message)}
+      };
+      const startPlyr=(url=src)=>{
+        if(!window.Plyr){playerError('Plyr não carregou. Confira a conexão.');return}
+        destroyStreamPlayers();
+        try{plyrPlayer=new window.Plyr(video,{controls:['play-large','play','progress','current-time','mute','volume','settings','fullscreen']});
+          if(/\.m3u8(?:\?|$)/i.test(url)&&window.Hls&&Hls.isSupported()){
+            hls=new Hls({enableWorker:true,lowLatencyMode:!!live,backBufferLength:60});hls.loadSource(proxyUrl(url));hls.attachMedia(video);hls.on(Hls.Events.MANIFEST_PARSED,()=>autoPlay());
+            hls.on(Hls.Events.ERROR,(_e,d)=>{if(d.fatal)playerError('Plyr + HLS.js: '+d.details)});
+          }else{video.src=proxyUrl(url);video.load();autoPlay()}
+        }catch(e){playerError('Falha ao iniciar Plyr: '+e.message)}
+      };
+      const startShaka=async(url=src)=>{
+        if(!window.shaka){playerError('Shaka Player não carregou. Confira a conexão.');return}
+        if(/\.ts(?:\?|$)/i.test(url)){playerError('Shaka Player não reproduz MPEG-TS direto. Use uma URL HLS (.m3u8) ou selecione Automático.');return}
+        destroyStreamPlayers();
+        try{shaka.polyfill.installAll();shakaPlayer=new shaka.Player();await shakaPlayer.attach(video);shakaPlayer.addEventListener('error',e=>playerError('Shaka Player: erro '+(e.detail?.code||'de mídia')+'.'));await shakaPlayer.load(proxyUrl(url));autoPlay()}
+        catch(e){playerError('Shaka Player: '+(e.message||'não foi possível carregar o fluxo.'))}
+      };
       const startHls=(url)=>{
         if(window.Hls&&Hls.isSupported()){
           hls=new Hls({enableWorker:true,lowLatencyMode:live,backBufferLength:90,maxBufferLength:live?60:30,maxMaxBufferLength:120,maxBufferSize:60*1000*1000,liveSyncDurationCount:3,liveMaxLatencyDurationCount:8,manifestLoadingTimeOut:20000,levelLoadingTimeOut:30000,fragLoadingTimeOut:30000});
@@ -194,18 +236,23 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       };
       const isM3u8=/\.m3u8(?:\?|$)|mpegurl/i.test(src);
       const isTs=/\.ts(?:\?|$)/i.test(src);
-      if(live&&isTs)startMpeg(src);else if(isM3u8)startHls(src);else startNative();
+      const engine=currentPlayerEngine;
+      if(engine==='videojs')startVideoJs(src);
+      else if(engine==='plyr'){if(isTs)startMpeg(src);else startPlyr(src)}
+      else if(engine==='shaka')startShaka(src);
+      else if(live&&isTs)startMpeg(src);else if(isM3u8)startHls(src);else startNative();
       video.onloadedmetadata=()=>{if(!live){const saved=+(localStorage.getItem('alves-pro-position:'+resumeKey)||0);if(saved>5&&saved<video.duration-10)video.currentTime=saved}};
       video.ontimeupdate=()=>{if(!live&&Date.now()-lastPositionSave>5000){try{localStorage.setItem('alves-pro-position:'+resumeKey,String(video.currentTime))}catch{}lastPositionSave=Date.now()}};
       video.onended=()=>{try{localStorage.removeItem('alves-pro-position:'+resumeKey)}catch{}if(state.settings.autoplayNext&&playback&&playback.index<playback.list.length-1)playList(playback.list,playback.index+1,playback.kind)};
       video.onerror=()=>{const mediaError=video.error,code=mediaError?.code||0;if(live&&!fallbackUsed){fallbackUsed=true;destroyStreamPlayers();if(isTs)startHls(src.replace(/\.ts(?:\?.*)?$/i,'.m3u8'));else if(isM3u8)startMpeg(src.replace(/\.m3u8(?:\?.*)?$/i,'.ts'));else playerError('O navegador não conseguiu abrir o endereço do canal.');return}const reasons={1:'reprodução interrompida',2:'falha de rede ao receber o fluxo',3:'formato ou codec de vídeo não decodificado',4:'formato ou endereço de mídia não reconhecido pelo navegador'};playerError('Falha na reprodução: '+(reasons[code]||'erro de mídia não identificado')+(code?' (código '+code+')':'.')+' Verifique a URL e o formato disponibilizado pelo provedor.');};
     }
     function playerError(message){const el=$('#player-error');el.textContent=message;el.classList.remove('hidden')}
-    function closePlayer(hide=true){destroyStreamPlayers();video.pause();video.removeAttribute('src');video.load();video.onended=null;video.ontimeupdate=null;video.onerror=null;if(hide){$('#player-modal').classList.add('hidden');playback=null}}
+    function closePlayer(hide=true){destroyStreamPlayers();if(video){video.pause();video.removeAttribute('src');video.load();video.onended=null;video.ontimeupdate=null;video.onerror=null}activePlayback=null;if(hide){$('#player-modal').classList.add('hidden');playback=null}}
     document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.dataset.go){go(b.dataset.go);return}if(b.hasAttribute('data-logout')){state.activeId=null;save();go('login');return}if(b.dataset.loginMode){loginMode=b.dataset.loginMode;renderLogin();return}if(b.dataset.profile){state.activeId=b.dataset.profile;save();go('live');return}if(b.dataset.deleteProfile){state.profiles=state.profiles.filter(p=>p.id!==b.dataset.deleteProfile);if(state.activeId===b.dataset.deleteProfile)state.activeId=null;save();renderLogin();return}if(b.dataset.cat){const kind=activePage();ui[kind].cat=b.dataset.cat;ui[kind].limit=120;updateCatalog(kind);return}if(b.hasAttribute('data-more')){const kind=activePage();ui[kind].limit+=120;updateCatalog(kind);return}if(b.dataset.open){await openItem(b.dataset.kind,b.dataset.open);return}if(b.dataset.fav){const kind=b.dataset.kind,id=b.dataset.fav,item=findSavedOrItem(kind,id)||(seriesContext&&kind==='series'?{id,name:seriesContext.d.name,logo:seriesContext.d.cover}:window._movieDetails);if(item){toggleFavorite(item,kind);if(['live','movie','series'].includes(activePage()))updateCatalog(kind);else route()}return}if(b.dataset.playMovie){const d=window._movieDetails;playList([d],0,'movie');return}if(b.dataset.season){seriesContext.season=b.dataset.season;seriesContext.q='';renderSeriesDetails();return}if(b.dataset.episode){const eps=seriesContext.d.seasons[seriesContext.season]||[],index=eps.findIndex(x=>x.id===b.dataset.episode);playList(eps,index,'series');return}if(b.dataset.theme){state.settings.theme=b.dataset.theme;save();applyTheme();renderSettings();return}if(b.hasAttribute('data-pin')){const input=$('#parent-pin'),pin=input.value,msg=$('#pin-message');if(pin.length<4)msg.textContent='Senha muito curta';else if(!state.settings.parentalPin){state.settings.parentalPin=pin;state.settings.showAdult=true;msg.textContent='Senha criada. Conteúdo adulto liberado.'}else if(pin===state.settings.parentalPin){state.settings.showAdult=!state.settings.showAdult;msg.textContent=state.settings.showAdult?'Conteúdo adulto liberado.':'Conteúdo adulto bloqueado.'}else msg.textContent='Senha incorreta. Tente novamente.';save();input.value='';return}if(b.hasAttribute('data-retry'))route()}catch(err){toast(err.message||'Não foi possível concluir a ação')}});
     document.addEventListener('input',e=>{const el=e.target;if(el.dataset.input){const kind=activePage();ui[kind][el.dataset.input]=el.value;ui[kind].limit=120;updateCatalog(kind)}if(el.hasAttribute('data-episode-search')){seriesContext.q=el.value;const pos=el.selectionStart;renderSeriesDetails();const next=$('[data-episode-search]');next.focus();next.setSelectionRange(pos,pos)}});
     document.addEventListener('change',e=>{const el=e.target;if(el.hasAttribute('data-sort')){const kind=activePage();ui[kind].sort=el.value;updateCatalog(kind)}if(el.hasAttribute('data-autoplay')){state.settings.autoplayNext=el.checked;save()}if(el.id==='speed')video.playbackRate=+el.value});
     document.addEventListener('submit',async e=>{if(e.target.id!=='login-form')return;e.preventDefault();const form=e.target,button=form.querySelector('[type=submit]'),err=$('#login-error'),f=Object.fromEntries(new FormData(form));button.disabled=true;button.textContent='CONECTANDO...';err.textContent='';try{const id=Date.now().toString(36),name=String(f.name||'').trim()||'Minha lista';let p;if(loginMode==='xtream'){if(!/^https?:\/\//i.test(String(f.base||'')))throw new Error('Comece a URL com http:// ou https://');const base=new URL(String(f.base).trim());if(!['http:','https:'].includes(base.protocol))throw new Error('O servidor precisa usar HTTP ou HTTPS');p={id,type:'xtream',name,base:base.href.replace(/\/$/,''),username:String(f.username).trim(),password:String(f.password)};if(!p.username||!p.password)throw new Error('Informe usuário e senha.');const r=await xt(p);if(!r||!r.user_info||Number(r.user_info.auth)!==1)throw new Error('O provedor não confirmou o acesso. Confira usuário, senha e endereço do servidor.')}else{if(!/^https?:\/\//i.test(String(f.url||'')))throw new Error('Comece a URL com http:// ou https://');const listUrl=new URL(String(f.url).trim());if(!['http:','https:'].includes(listUrl.protocol))throw new Error('A lista precisa usar HTTP ou HTTPS');p={id,type:'m3u',name,url:listUrl.href};const text=await fetchText(p.url);if(!/^\\s*#EXTM3U/im.test(text)||!text.includes('#EXTINF'))throw new Error('A URL respondeu, mas não contém uma playlist M3U válida com canais. Confira se o link é completo e está ativo.');const parsed=parseM3U(text);if(!parsed.length)throw new Error('A lista M3U não contém canais reproduzíveis.');m3uCache.set(p.url,Promise.resolve(parsed))}state.profiles=[...state.profiles.filter(x=>x.id!==id),p];state.activeId=id;save();catalogCache.clear();go('home')}catch(ex){err.textContent=ex.message||'Falha no login'}finally{button.disabled=false;button.textContent='ENTRAR'}});
+    $('#player-engine').addEventListener('change',e=>{currentPlayerEngine=e.target.value;if(activePlayback){const p=activePlayback;showPlayer(p.src,p.title,p.live,p.resumeKey)}});
     $('#player-close').addEventListener('click',()=>closePlayer());$('#fullscreen-btn').addEventListener('click',()=>{const box=$('#player-box');if(document.fullscreenElement)document.exitFullscreen();else box.requestFullscreen?.()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#player-modal').classList.contains('hidden'))closePlayer()});
     function syncOrientation(){const portrait=matchMedia('(orientation: portrait) and (max-width: 900px)').matches;$('#orientation').classList.toggle('hidden',!portrait||sessionStorage.getItem('alves-pro-allow-portrait')==='1')}
     $('#portrait-btn').addEventListener('click',()=>{sessionStorage.setItem('alves-pro-allow-portrait','1');syncOrientation()});$('#landscape-btn').addEventListener('click',async()=>{const msg=$('#orientation-message');msg.textContent='';try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});if(!screen.orientation.lock)throw new Error();await screen.orientation.lock('landscape');syncOrientation()}catch{msg.textContent='O navegador não liberou o giro automático. Gire o aparelho manualmente ou abra pelo aplicativo instalado.'}});matchMedia('(orientation: portrait)').addEventListener('change',syncOrientation);
