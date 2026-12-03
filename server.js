@@ -74,7 +74,7 @@ app.post("/api/xtream",async(req,res)=>{
     if(!username||!password) return res.status(400).json({error:"Informe usuário e senha do provedor."});
     if(username.length>256||password.length>512) return res.status(400).json({error:"Credenciais com tamanho inválido."});
     const target=await validateTarget(base);
-    target.pathname=target.pathname.replace(/\\/+$/,"")+"/player_api.php";
+    target.pathname=target.pathname.replace(/\/+$/,"")+"/player_api.php";
     target.search="";
     target.searchParams.set("username",username);
     target.searchParams.set("password",password);
