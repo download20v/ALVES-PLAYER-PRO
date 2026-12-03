@@ -110,9 +110,9 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     async function fetchText(url){
       if(location.protocol==='file:')throw new Error('O acesso a listas exige o ALVES PRO hospedado com o serviço /api/text. Abrir o HTML diretamente não conecta ao servidor.');
       let target;try{target=new URL(String(url).trim())}catch{throw new Error('Endereço da lista inválido.')}if(!['http:','https:'].includes(target.protocol))throw new Error('Use um endereço HTTP ou HTTPS.');
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
       try{const r=await fetch('/api/text',{method:'POST',headers:{'content-type':'application/json','accept':'text/plain,application/json'},body:JSON.stringify({url:target.href}),signal:controller.signal,credentials:'same-origin'});
-        if(!r.ok){if(r.status===400)throw new Error('URL rejeitada pelo servidor.');if(r.status===404||r.status===501)throw new Error('Serviço de listas /api/text não instalado no servidor.');if(r.status===413)throw new Error('A lista é maior que o limite aceito pelo servidor.');throw new Error('Falha no servidor ('+r.status+'). Confira a hospedagem e tente novamente.');}
+        if(!r.ok){if(r.status===400)throw new Error('URL rejeitada pelo servidor.');if(r.status===404||r.status===501)throw new Error('Serviço de listas /api/text não instalado no servidor.');if(r.status===413)throw new Error('A lista ultrapassa o novo limite de 150 MB. Peça ao provedor uma lista reduzida.');throw new Error('Falha no servidor ('+r.status+'). Confira a hospedagem e tente novamente.');}
         const body=await r.text();if(!body.trim())throw new Error('O servidor retornou uma lista vazia.');return body;
       }catch(e){if(e.name==='AbortError')throw new Error('Tempo esgotado ao carregar a lista. Verifique a internet ou o servidor.');if(e instanceof TypeError)throw new Error('Não foi possível conectar ao servidor ALVES PRO. Verifique a hospedagem e a conexão.');throw e}finally{clearTimeout(timer)}
     }
