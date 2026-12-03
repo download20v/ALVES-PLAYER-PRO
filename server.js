@@ -143,7 +143,8 @@ app.get("/api/stream",async(req,res)=>{
     if(isManifest){
       const text=await upstream.text();
       if(text.length>10*1024*1024) return res.status(502).json({error:"Manifesto HLS muito grande."});
-      const proxy=(uri)=>"/api/stream?u="+encodeURIComponent(new URL(uri,raw).toString());
+      const manifestUrl=upstream.url||raw;
+      const proxy=(uri)=>"/api/stream?u="+encodeURIComponent(new URL(uri,manifestUrl).toString());
       const rewritten=text.split(/\r?\n/).map(line=>{
         const t=line.trim();
         if(!t) return line;
