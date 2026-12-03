@@ -68,9 +68,19 @@ app.post("/api/text",async(req,res)=>{
     });
     if(!upstream.ok){await upstream.body?.cancel();return res.status(502).json({error:"O provedor respondeu com HTTP "+upstream.status+"."});}
     const type=upstream.headers.get("content-type")||"text/plain; charset=utf-8";
-    const body=await upstream.text();
+    const maxBytes=150*1024*1024;
+    const declared=Number(upstream.headers.get("content-length")||0);
+    if(declared>maxBytes){await upstream.body?.cancel();return res.status(413).json({error:"A lista excede o limite de 150 MB."});}
+    const chunks=[];let total=0;
+    if(upstream.body){
+      for await (const chunk of upstream.body){
+        total+=chunk.byteLength;
+        if(total>maxBytes){await upstream.body.cancel().catch(()=>{});return res.status(413).json({error:"A lista excede o limite de 150 MB."});}
+        chunks.push(Buffer.from(chunk));
+      }
+    }
+    const body=Buffer.concat(chunks,total).toString("utf8");
     if(!body.trim()) return res.status(502).json({error:"O provedor respondeu sem conteúdo."});
-    if(body.length>20*1024*1024) return res.status(413).json({error:"A lista excede o limite de 20 MB."});
     res.set("Content-Type",type).set("Cache-Control","no-store").send(body);
   }catch(e){res.status(502).json({error:e.message||"Falha ao consultar o provedor."});}
 });
