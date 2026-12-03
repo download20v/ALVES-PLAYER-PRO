@@ -31,7 +31,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 
-data class TvChannel(val name: String, val url: String, val id: String = "")
+data class TvChannel(val name: String, val url: String, val id: String = "", val group: String = "")
 
 class MainActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
@@ -178,26 +178,59 @@ class MainActivity : Activity() {
         status.text = "Baixando e lendo lista M3U…"
         io.execute {
             try {
-                val body = httpGet(url)
-                val loaded = mutableListOf<TvChannel>()
-                var name = "Canal"
-                body.lineSequence().forEach { line ->
-                    val t = line.trim()
-                    if (t.startsWith("#EXTINF", true)) {
-                        name = t.substringAfter(',', "Canal").trim().ifBlank { "Canal" }
-                    } else if (t.isNotBlank() && !t.startsWith("#") && (t.startsWith("http://") || t.startsWith("https://"))) {
-                        loaded.add(TvChannel(name, t)); name = "Canal"
-                    }
+                val body = httpGet(url).removePrefix("\uFEFF")
+                if (body.isBlank()) throw IllegalStateException("O provedor retornou uma lista vazia.")
+                if (!body.trimStart().startsWith("#EXTM3U", true)) {
+                    throw IllegalStateException("A resposta não começa com #EXTM3U. Confira se o endereço é uma lista M3U.")
                 }
-                if (loaded.isEmpty()) throw IllegalStateException("A lista não contém canais reconhecíveis.")
+                val loaded = parseM3u(body)
+                if (loaded.isEmpty()) throw IllegalStateException("A playlist foi recebida, mas não contém canais com URLs HTTP/HTTPS válidas.")
                 runOnUiThread { showChannels(loaded, "M3U: ${loaded.size} canais carregados.") }
             } catch (e: Exception) { message("Falha ao ler M3U: ${e.message ?: "URL inválida ou inacessível"}") }
         }
     }
 
+    private fun parseM3u(source: String): List<TvChannel> {
+        val result = mutableListOf<TvChannel>()
+        var pendingName: String? = null
+        var pendingGroup = ""
+        var lastGroup = ""
+        val attributeRegex = Regex("""([\w-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s]*)""")
+
+        source.removePrefix("\uFEFF").lineSequence().forEach { raw ->
+            val line = raw.trim()
+            if (line.isEmpty()) return@forEach
+
+            when {
+                line.startsWith("#EXTGRP:", ignoreCase = true) -> {
+                    lastGroup = line.substringAfter(':').trim()
+                }
+                line.startsWith("#EXTINF", ignoreCase = true) -> {
+                    val comma = line.indexOf(',')
+                    val metadata = if (comma >= 0) line.substring(0, comma) else line
+                    val displayName = if (comma >= 0) line.substring(comma + 1).trim() else ""
+                    val attributes = attributeRegex.findAll(metadata).associate {
+                        it.groupValues[1].lowercase() to it.groupValues[2].trim('"', '\'')
+                    }
+                    pendingName = displayName.ifBlank { attributes["tvg-name"].orEmpty() }.ifBlank { "Canal " + (result.size + 1) }
+                    pendingGroup = attributes["group-title"].orEmpty().ifBlank { lastGroup }
+                }
+                line.startsWith("#") -> Unit
+                line.startsWith("http://", ignoreCase = true) || line.startsWith("https://", ignoreCase = true) -> {
+                    val name = pendingName ?: "Canal " + (result.size + 1)
+                    result.add(TvChannel(name, line, group = pendingGroup.ifBlank { lastGroup }))
+                    pendingName = null
+                    pendingGroup = ""
+                }
+                else -> Unit
+            }
+        }
+        return result
+    }
+
     private fun showChannels(items: List<TvChannel>, text: String) {
         channels.clear(); channels.addAll(items)
-        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, channels.map { it.name }).also {
+        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, channels.map { if (it.group.isNotBlank()) "${it.group}  •  ${it.name}" else it.name }).also {
             list.setOnItemClickListener { _, _, position, _ -> playChannel(channels[position]) }
         }
         status.text = "$text Toque em um canal para iniciar automaticamente."
