@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -128,11 +129,17 @@ class MainActivity : Activity() {
         io.execute {
             try {
                 val query = "username=${enc(user)}&password=${enc(pass)}&action=get_live_streams"
-                val json = JSONObject(httpGet("$base/player_api.php?$query"))
-                if (json.has("user_info") && !json.getJSONObject("user_info").optString("auth", "1").equals("1")) {
-                    throw IllegalStateException("Usuário ou senha recusados pelo servidor.")
+                val payload = JSONTokener(httpGet("$base/player_api.php?$query")).nextValue()
+                val arr = when (payload) {
+                    is JSONArray -> payload
+                    is JSONObject -> {
+                        val info = payload.optJSONObject("user_info")
+                        if (info != null && info.optString("auth", "1") != "1")
+                            throw IllegalStateException("Usuário ou senha recusados pelo servidor.")
+                        payload.optJSONArray("streams") ?: payload.optJSONArray("data") ?: jsonAsArray(payload)
+                    }
+                    else -> throw IllegalStateException("Resposta inesperada do servidor.")
                 }
-                val arr = json.optJSONArray("streams") ?: json.optJSONArray("data") ?: jsonAsArray(json)
                 val loaded = mutableListOf<TvChannel>()
                 for (i in 0 until arr.length()) {
                     val item = arr.optJSONObject(i) ?: continue
@@ -140,7 +147,7 @@ class MainActivity : Activity() {
                     if (id.isBlank()) continue
                     val name = item.optString("name", "Canal $id")
                     val ext = item.optString("container_extension", "ts").ifBlank { "ts" }
-                    loaded.add(TvChannel(name, "$base/live/$user/$pass/$id.$ext", id))
+                    loaded.add(TvChannel(name, "$base/live/${android.net.Uri.encode(user)}/${android.net.Uri.encode(pass)}/$id.$ext", id))
                 }
                 if (loaded.isEmpty()) throw IllegalStateException("O servidor respondeu, mas não retornou canais ao vivo.")
                 runOnUiThread { showChannels(loaded, "Xtream: ${loaded.size} canais carregados.") }
