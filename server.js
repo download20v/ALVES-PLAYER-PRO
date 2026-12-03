@@ -65,7 +65,7 @@ app.post("/api/text",async(req,res)=>{
     const upstream=await safeFetch(target.toString(),{
       method:"GET",
       headers:{accept:"application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, application/json, */*","user-agent":"ALVES-PRO/1.0"},
-      timeout:30000
+      timeout:180000
     });
     if(!upstream.ok){await upstream.body?.cancel();return res.status(502).json({error:"O provedor respondeu com HTTP "+upstream.status+"."});}
     const type=upstream.headers.get("content-type")||"text/plain; charset=utf-8";
