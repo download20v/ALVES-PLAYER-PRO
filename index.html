@@ -282,12 +282,12 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     function parseEpisode(name){const m=episodeMatch(name);return m?{show:cleanShow(name.slice(0,m.index))||cleanShow(name),season:m.season,episode:m.episode}:{show:cleanShow(name),season:1,episode:1}}
     function classify(name,group,url){const file=/\.(mp4|mkv|avi|mov|wmv|flv|mpg|mpeg|m4v)(?:\?|$)/i.test(url),sg=/\b(s[eé]ries?|novelas?|doramas?|temporadas?|epis[oó]dios?)\b/i.test(group),mg=/\b(filmes?|movies?|cinema|vod)\b/i.test(group);if(/\/series\//i.test(url))return'series';if(episodeMatch(name)&&(sg||file))return'series';if(sg&&!mg&&file)return'series';if(/\/movie\//i.test(url)||file)return'movie';return'live'}
     function parseM3U(source){
-      const text=String(source||'').replace(/^\\uFEFF/,'').replace(/\\r/g,'');
-      const lines=text.split('\\n'),out=[];
+      const text=String(source||'').replace(/^\uFEFF/,'').replace(/\r/g,'');
+      const lines=text.split('\n'),out=[];
       let info=null,lastGroup='';
       const unquote=value=>String(value||'').replace(/^["']|["']$/g,'').trim();
       const attrs=line=>{
-        const result={},re=/([\\w-]+)\\s*=\\s*("[^"]*"|'[^']*'|[^\\s]*)/g;
+        const result={},re=/([\w-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s]*)/g;
         let match;while((match=re.exec(line)))result[match[1].toLowerCase()]=unquote(match[2]);
         return result;
       };
@@ -303,13 +303,13 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       for(const raw of lines){
         const line=raw.trim();if(!line)continue;
         if(/^#EXTGRP:/i.test(line)){lastGroup=line.slice(line.indexOf(':')+1).trim()||lastGroup;continue}
-        if(/^#EXTINF(?::|\\s|$)/i.test(line)){
+        if(/^#EXTINF(?::|\s|$)/i.test(line)){
           const comma=line.indexOf(','),metadata=comma>=0?line.slice(0,comma):line;
           info={attrs:attrs(metadata),name:comma>=0?line.slice(comma+1).trim():'',group:''};continue;
         }
         if(line.startsWith('#'))continue;
         if(info){add(line,info);info=null}
-        else if(/^https?:\\/\\//i.test(line))add(line,{name:'',group:lastGroup,attrs:{}});
+        else if(/^https?:\/\//i.test(line))add(line,{name:'',group:lastGroup,attrs:{}});
       }
       return out;
     }
@@ -317,9 +317,9 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     async function m3uItems(p){
       if(!m3uCache.has(p.url)){
         const promise=fetchText(p.url).then(raw=>{
-          const t=String(raw||'').replace(/^\\uFEFF/,'').trim();
+          const t=String(raw||'').replace(/^\uFEFF/,'').trim();
           if(!t)throw new Error('O provedor retornou uma playlist vazia.');
-          if(/^<!doctype html|^<html|<body[\\s>]/i.test(t))throw new Error('O provedor retornou uma página HTML em vez da playlist M3U. Confira o endereço e os dados de acesso.');
+          if(/^<!doctype html|^<html|<body[\s>]/i.test(t))throw new Error('O provedor retornou uma página HTML em vez da playlist M3U. Confira o endereço e os dados de acesso.');
           if(/^[{[]/.test(t)&&!/^#EXTM3U/i.test(t))throw new Error('O provedor retornou JSON em vez de uma playlist M3U.');
           const items=parseM3U(t);
           if(!items.length){
