@@ -114,7 +114,7 @@ class MainActivity : Activity() {
     private fun field(hintText: String, secret: Boolean = false): EditText =
         EditText(this).apply {
             hint = hintText; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
-            textSize = 15f; singleLine = true
+            textSize = 15f; isSingleLine = true
             setPadding(12, 5, 12, 5)
             if (secret) inputType = 129
             backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(124, 92, 255))
