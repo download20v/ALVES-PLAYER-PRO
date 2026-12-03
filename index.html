@@ -252,6 +252,49 @@
     .saved-profiles .profile{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.08)}
     @media(max-width:760px){.login-premium{min-height:auto;grid-template-columns:1fr;gap:18px;padding:22px 2px 35px}.login-brandline{margin-bottom:17px}.login-showcase{height:145px;margin-bottom:20px}.login-screen-art{transform:scale(.88)}.login-intro h1{font-size:32px}.login-description{font-size:12px;margin:10px 0 13px}.login-benefits span{font-size:10px;padding:7px 9px}.login-panel{width:100%;padding:20px}.login-panel-head h2{font-size:22px}}
     @media(min-width:761px) and (max-height:760px){.login-premium{padding-top:14px;padding-bottom:14px}.login-showcase{height:145px;margin-bottom:18px}.login-brandline{margin-bottom:18px}.login-description{margin:9px 0 12px}}
+    /* Refinamento visual ALVES PRO — abertura */
+    .login-premium{position:relative;isolation:isolate;width:min(1240px,100%);max-width:1240px;grid-template-columns:minmax(0,1.08fr) minmax(360px,.82fr);gap:clamp(34px,6vw,88px);padding:clamp(28px,5vh,58px) clamp(16px,3vw,34px)}
+    .login-premium:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-20vh -12vw;background:radial-gradient(ellipse at 18% 34%,rgba(210,28,52,.17),transparent 34%),radial-gradient(ellipse at 82% 68%,rgba(60,77,120,.15),transparent 32%),linear-gradient(115deg,#080a10 0%,#0d111b 54%,#090b12 100%)}
+    .login-brandline .brand{font-weight:950;letter-spacing:4px;text-shadow:0 8px 28px rgba(0,0,0,.4)}
+    .login-brandline .pro{color:#ff5365}
+    .login-edition{border-left-color:rgba(255,255,255,.17);color:#c0c8d5}
+    .login-showcase{height:clamp(185px,25vh,250px);border-radius:25px;border-color:rgba(255,255,255,.13);background:radial-gradient(ellipse at 50% 56%,rgba(230,39,60,.3),transparent 48%),radial-gradient(ellipse at 80% 0%,rgba(98,111,150,.2),transparent 48%),linear-gradient(135deg,#1a202d 0%,#0b0e16 62%,#15101a 100%);box-shadow:0 28px 75px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.08)}
+    .login-showcase:after{content:"";position:absolute;inset:0;opacity:.22;background:linear-gradient(115deg,transparent 15%,rgba(255,255,255,.12) 48%,transparent 68%);transform:translateX(-100%);animation:alvesLightSweep 7s ease-in-out infinite}
+    @keyframes alvesLightSweep{0%,55%{transform:translateX(-100%)}85%,100%{transform:translateX(100%)}}
+    .login-screen-art{width:min(390px,82%);height:145px;border-radius:15px;background:linear-gradient(145deg,rgba(42,51,68,.96),rgba(8,11,18,.98));border-color:rgba(255,255,255,.28);box-shadow:0 25px 60px rgba(0,0,0,.6),inset 0 1px rgba(255,255,255,.18);transform:perspective(850px) rotateY(-7deg) rotateX(3deg)}
+    .screen-feature{margin-top:22px}.screen-play{width:48px;height:48px}.screen-feature b{font-size:12px;letter-spacing:1.6px}
+    .login-intro h1{font-size:clamp(36px,4.5vw,54px);letter-spacing:-1.8px;line-height:1.04}
+    .login-intro h1 span{background:linear-gradient(90deg,#ff7884,#ed344b 65%,#b81430);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .login-description{max-width:490px;font-size:14px;color:#b6bfce}
+    .login-benefits span{padding:9px 13px;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.045);font-size:11px;box-shadow:inset 0 1px rgba(255,255,255,.04)}
+    .login-panel{position:relative;overflow:hidden;padding:clamp(23px,3.3vw,36px);border-radius:24px;background:linear-gradient(155deg,rgba(27,33,47,.98),rgba(10,13,21,.99));border-color:rgba(255,255,255,.15);box-shadow:0 30px 90px rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.025),inset 0 1px rgba(255,255,255,.08)}
+    .login-panel:before{content:"";position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,105,120,.8),transparent)}
+    .login-panel-head h2{font-size:27px;letter-spacing:-.8px}
+    .login-panel-head p{font-size:13px;color:#aeb8c8}
+    .login-step{font-size:10px;letter-spacing:2.2px}
+    .login-panel .tabs{border-radius:12px;padding:5px}
+    .login-panel .tabs button{border-radius:9px;min-height:42px}
+    .login-panel .input{min-height:49px;border-radius:12px;background:rgba(5,8,14,.72);border-color:rgba(255,255,255,.14);transition:border-color .18s,box-shadow .18s}
+    .login-submit{min-height:53px;border-radius:12px;font-weight:850;letter-spacing:.2px;transition:transform .18s,filter .18s,box-shadow .18s}
+    .login-submit:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 13px 28px rgba(227,38,54,.3)}
+    .login-security{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.09)}
+    .saved-profiles{padding-top:2px}
+    .saved-profiles h2{letter-spacing:1.8px}
+    .profile{border-radius:12px}
+    .profile-main{min-width:0;padding:5px}
+    .login-premium button:focus-visible,.login-premium input:focus-visible{outline:2px solid #ff6874;outline-offset:3px}
+    @media(max-width:760px){
+      .login-premium{width:100%;min-height:auto;grid-template-columns:minmax(0,1fr);gap:20px;padding:18px 0 30px}
+      .login-intro{padding:0 4px}
+      .login-brandline{margin-bottom:16px}
+      .login-showcase{height:156px;margin-bottom:19px;border-radius:19px}
+      .login-screen-art{height:128px;width:82%;transform:scale(.94)}
+      .login-intro h1{font-size:clamp(32px,9vw,42px)}
+      .login-description{font-size:12px;line-height:1.6}
+      .login-panel{width:100%;padding:22px 18px;border-radius:20px}
+      .login-panel-head h2{font-size:23px}
+    }
+    @media(prefers-reduced-motion:reduce){.login-showcase:after{animation:none}.login-submit{transition:none}}
 
   </style>
   <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
