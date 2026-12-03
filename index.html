@@ -240,10 +240,17 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     const adult=n=>/adult|xxx|\+18|18\+|adulto|hot/i.test(n);
     const labels={live:'Canais',movie:'Filmes',series:'Séries'},allLabels={live:'Todos os canais',movie:'Todos os filmes',series:'Todas as séries'};
     const initial={profiles:[],activeId:null,favorites:{},recent:{},settings:{autoplayNext:true,parentalPin:'',showAdult:false,theme:'classic'}};
+    const stateStorageKey='alves-pro-state-v1',legacyStateStorageKey='zink-state-v1';
     let state;
-    try{state={...initial,...JSON.parse(localStorage.getItem('zink-state-v1')||'{}')}}catch{state={...initial}};
+    try{
+      const current=localStorage.getItem(stateStorageKey),legacy=localStorage.getItem(legacyStateStorageKey);
+      const raw=current??legacy;
+      state={...initial,...JSON.parse(raw||'{}')};
+      // Migração preserva favoritos, histórico, perfis e configurações já salvos.
+      if(!current&&legacy)localStorage.setItem(stateStorageKey,legacy);
+    }catch{state={...initial}};
     state.settings={...initial.settings,...state.settings};state.profiles=Array.isArray(state.profiles)?state.profiles:[];
-    const save=()=>{try{localStorage.setItem('zink-state-v1',JSON.stringify(state));return true}catch(e){console.error('Falha ao salvar dados locais',e);toast('Armazenamento do aparelho cheio ou indisponível. Libere espaço e tente novamente.');return false}};
+    const save=()=>{try{localStorage.setItem(stateStorageKey,JSON.stringify(state));return true}catch(e){console.error('Falha ao salvar dados locais',e);toast('Armazenamento do aparelho cheio ou indisponível. Libere espaço e tente novamente.');return false}};
     const profile=()=>state.profiles.find(p=>p.id===state.activeId)||null;
     const catalogCache=new Map(),m3uCache=new Map(),ui={live:{},movie:{},series:{}};
     for(const k of Object.keys(ui))ui[k]={cat:'all',q:'',catQ:'',sort:'name-asc',limit:120};
