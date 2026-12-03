@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.*
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -18,6 +19,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.TrackSelectionDialogBuilder
+import android.app.PictureInPictureParams
+import android.os.Build
+import android.util.Rational
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -88,6 +93,11 @@ class MainActivity : Activity() {
         root.addView(playerView)
         val close = actionButton("Voltar para canais") { stopPlayback() }
         root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48))
+        val trackButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        trackButtons.addView(actionButton("Áudio") { showTrackSelector(C.TRACK_TYPE_AUDIO, "Faixa de áudio") }, LinearLayout.LayoutParams(0, 46, 1f))
+        trackButtons.addView(actionButton("Legendas") { showTrackSelector(C.TRACK_TYPE_TEXT, "Legendas") }, LinearLayout.LayoutParams(0, 46, 1f))
+        trackButtons.addView(actionButton("Qualidade") { showTrackSelector(C.TRACK_TYPE_VIDEO, "Qualidade de vídeo") }, LinearLayout.LayoutParams(0, 46, 1f))
+        root.addView(trackButtons)
         list = ListView(this).apply {
             setBackgroundColor(Color.rgb(18, 22, 34))
             divider = android.graphics.drawable.ColorDrawable(Color.rgb(45, 52, 68))
@@ -246,6 +256,29 @@ class MainActivity : Activity() {
             }
         }.build()
         player?.apply { setMediaItem(item); prepare(); playWhenReady = true }
+    }
+
+    private fun showTrackSelector(trackType: Int, title: String) {
+        val activePlayer = player
+        if (activePlayer == null) {
+            status.text = "Inicie uma transmissão antes de escolher $title."
+            return
+        }
+        TrackSelectionDialogBuilder(this, title, activePlayer, trackType)
+            .setShowDisableOption(trackType == C.TRACK_TYPE_TEXT)
+            .setAllowAdaptiveSelections(trackType == C.TRACK_TYPE_VIDEO)
+            .build()
+            .show()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && player?.isPlaying == true) {
+            val params = PictureInPictureParams.Builder()
+                .setAspectRatio(Rational(16, 9))
+                .build()
+            enterPictureInPictureMode(params)
+        }
     }
 
     private fun stopPlayback() {
