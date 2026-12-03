@@ -4,6 +4,7 @@
     <application
         android:allowBackup="false"
         android:label="ALVES PRO"
+        android:icon="@drawable/alves_pro_icon"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
