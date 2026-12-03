@@ -182,13 +182,13 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
         else playerError('Este navegador não oferece suporte ao HLS deste canal.');
       };
       const startMpeg=(url)=>{
-        if(!window.mpegts||!mpegts.isSupported()){playerError('Este aparelho não oferece suporte a MPEG-TS por navegador.');return}
+        if(!window.mpegts||!mpegts.isSupported()){if(live&&!fallbackUsed){fallbackUsed=true;startHls(url.replace(/\.ts(?:\?.*)?$/i,'.m3u8'));return}playerError('Este navegador não oferece suporte a MPEG-TS e o provedor não disponibilizou uma alternativa HLS compatível.');return}
         try{
           mpegPlayer=mpegts.createPlayer({type:'mpegts',isLive:!!live,url:proxyUrl(url),hasAudio:true,hasVideo:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2,stashInitialSize:512});
           mpegPlayer.attachMediaElement(video);mpegPlayer.load();mpegPlayer.play().then(()=>{video.muted=false}).catch(()=>{video.muted=true;mpegPlayer.play().catch(()=>{})});
-          mpegPlayer.on(mpegts.Events.ERROR,()=>{
+          mpegPlayer.on(mpegts.Events.ERROR,(_type,detail,info)=>{
             if(!fallbackUsed&&live){fallbackUsed=true;destroyStreamPlayers();startHls(url.replace(/\.ts(?:\?.*)?$/i,'.m3u8'))}
-            else playerError('Falha ao abrir o canal. O provedor pode exigir outro formato ou bloquear a reprodução neste navegador.');
+            else playerError('Falha MPEG-TS ('+String(detail||_type||'erro')+'). '+(info&&info.msg?String(info.msg):'Verifique se o endereço do canal está ativo e se o provedor permite reprodução web.'));
           });
         }catch(e){playerError('Não foi possível iniciar o decodificador MPEG-TS: '+(e.message||'erro desconhecido'))}
       };
@@ -198,7 +198,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       video.onloadedmetadata=()=>{if(!live){const saved=+(localStorage.getItem('alves-pro-position:'+resumeKey)||0);if(saved>5&&saved<video.duration-10)video.currentTime=saved}};
       video.ontimeupdate=()=>{if(!live&&Date.now()-lastPositionSave>5000){try{localStorage.setItem('alves-pro-position:'+resumeKey,String(video.currentTime))}catch{}lastPositionSave=Date.now()}};
       video.onended=()=>{try{localStorage.removeItem('alves-pro-position:'+resumeKey)}catch{}if(state.settings.autoplayNext&&playback&&playback.index<playback.list.length-1)playList(playback.list,playback.index+1,playback.kind)};
-      video.onerror=()=>{if(live&&!fallbackUsed){fallbackUsed=true;destroyStreamPlayers();if(isTs)startHls(src.replace(/\.ts(?:\?.*)?$/i,'.m3u8'));else if(isM3u8)startMpeg(src.replace(/\.m3u8(?:\?.*)?$/i,'.ts'));else playerError('Falha ao reproduzir este canal.')}else playerError('Não foi possível reproduzir. O conteúdo pode estar fora do ar ou usar formato não suportado.')};
+      video.onerror=()=>{const mediaError=video.error,code=mediaError?.code||0;if(live&&!fallbackUsed){fallbackUsed=true;destroyStreamPlayers();if(isTs)startHls(src.replace(/\.ts(?:\?.*)?$/i,'.m3u8'));else if(isM3u8)startMpeg(src.replace(/\.m3u8(?:\?.*)?$/i,'.ts'));else playerError('O navegador não conseguiu abrir o endereço do canal.');return}const reasons={1:'reprodução interrompida',2:'falha de rede ao receber o fluxo',3:'formato ou codec de vídeo não decodificado',4:'formato ou endereço de mídia não reconhecido pelo navegador'};playerError('Falha na reprodução: '+(reasons[code]||'erro de mídia não identificado')+(code?' (código '+code+')':'.')+' Verifique a URL e o formato disponibilizado pelo provedor.');};
     }
     function playerError(message){const el=$('#player-error');el.textContent=message;el.classList.remove('hidden')}
     function closePlayer(hide=true){destroyStreamPlayers();video.pause();video.removeAttribute('src');video.load();video.onended=null;video.ontimeupdate=null;video.onerror=null;if(hide){$('#player-modal').classList.add('hidden');playback=null}}
