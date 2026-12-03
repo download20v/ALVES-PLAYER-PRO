@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#04001d">
+  <meta name="theme-color" content="#090b12">
+  <meta name="description" content="ALVES PRO — player de mídia para listas e serviços compatíveis do usuário.">
+  <link rel="manifest" href="/manifest.webmanifest">
   <meta name="application-name" content="ALVES PRO">
   <title>ALVES PRO — Canais, Filmes e Séries</title>
   <style>
@@ -447,6 +449,11 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     $('#portrait-btn').addEventListener('click',()=>{sessionStorage.setItem('alves-pro-allow-portrait','1');syncOrientation()});$('#landscape-btn').addEventListener('click',async()=>{const msg=$('#orientation-message');msg.textContent='';try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});if(!screen.orientation.lock)throw new Error();await screen.orientation.lock('landscape');syncOrientation()}catch{msg.textContent='O navegador não liberou o giro automático. Gire o aparelho manualmente ou abra pelo aplicativo instalado.'}});matchMedia('(orientation: portrait)').addEventListener('change',syncOrientation);
     window.addEventListener('hashchange',route);applyTheme();syncOrientation();if(!location.hash)location.hash=profile()?'#live':'#login';else if(profile()&&['home','login'].includes(activePage()))location.hash='#live';else route();
   })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
   </script>
 </body>
 </html>
