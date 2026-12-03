@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "ALVES PRO",
+  "short_name": "ALVES PRO",
+  "description": "Player de mídia para listas e serviços compatíveis do usuário.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b12",
+  "theme_color": "#090b12",
+  "icons": [
+    {"src": "/assets/alves-pro-pwa.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
