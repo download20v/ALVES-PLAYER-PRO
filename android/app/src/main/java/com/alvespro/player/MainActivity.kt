@@ -45,7 +45,6 @@ class MainActivity : Activity() {
     private lateinit var playerView: PlayerView
     private var player: ExoPlayer? = null
     private var current: TvChannel? = null
-    private var triedFallback = false
     private var lastSource: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -237,7 +236,7 @@ class MainActivity : Activity() {
     }
 
     private fun playChannel(channel: TvChannel) {
-        current = channel; triedFallback = false
+        current = channel
         lastSource = channel.url
         playerView.visibility = View.VISIBLE
         list.visibility = View.GONE
@@ -261,19 +260,8 @@ class MainActivity : Activity() {
                         if (state == Player.STATE_BUFFERING) status.text = "Carregando transmissão…"
                     }
                     override fun onPlayerError(error: PlaybackException) {
-                        val source = lastSource ?: return
-                        if (!triedFallback) {
-                            triedFallback = true
-                            val alternate = if (source.endsWith(".ts", true)) source.removeSuffix(".ts") + ".m3u8"
-                                else if (source.endsWith(".m3u8", true)) source.removeSuffix(".m3u8") + ".ts" else null
-                            if (alternate != null) {
-                                lastSource = alternate
-                                status.text = "Tentando formato alternativo…"
-                                prepareSource(alternate)
-                                return
-                            }
-                        }
-                        status.text = "Não foi possível reproduzir este canal: ${error.errorCodeName}. Verifique o formato ou o acesso do provedor."
+                        // Preserve the provider's original URL and protocol.
+                        status.text = "Falha na reprodução (${error.errorCodeName}). O endereço original foi preservado; confira se o fluxo está ativo e se o aparelho aceita o codec transmitido."
                     }
                 })
             }
