@@ -15,6 +15,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import org.json.JSONArray
@@ -205,7 +206,11 @@ class MainActivity : Activity() {
             .setConnectTimeoutMs(20000).setReadTimeoutMs(30000)
         val mediaSourceFactory = DefaultMediaSourceFactory(this).setDataSourceFactory(httpFactory)
         if (player == null) {
-            player = ExoPlayer.Builder(this).setMediaSourceFactory(mediaSourceFactory).build().also {
+            val loadControl = DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15000, 60000, 2500, 5000)
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build()
+            player = ExoPlayer.Builder(this).setLoadControl(loadControl).setMediaSourceFactory(mediaSourceFactory).build().also {
                 playerView.player = it
                 it.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(state: Int) {
