@@ -3,6 +3,7 @@ import dns from "node:dns/promises";
 import net from "node:net";
 import ipaddr from "ipaddr.js";
 import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,7 +47,7 @@ async function validateTarget(raw){
 }
 async function safeFetch(raw, options={}, redirects=0){
   const u = await validateTarget(raw);
-  const response = await fetch(u,{...options,redirect:"manual",signal:AbortSignal.timeout(options.timeout || 30000)});
+  const response = await fetch(u,{...options,redirect:"manual",...(options.timeout===0?{}:{signal:AbortSignal.timeout(options.timeout || 30000)})});
   if([301,302,303,307,308].includes(response.status)){
     if(redirects>=4) throw new Error("O servidor redirecionou muitas vezes.");
     const loc=response.headers.get("location");
@@ -86,22 +87,42 @@ app.post("/api/text",async(req,res)=>{
 });
 
 app.get("/api/stream",async(req,res)=>{
+  let upstream;
   try{
     const raw=req.query.u;
     if(typeof raw!=="string" || !raw) return res.status(400).json({error:"URL de transmissão ausente."});
     const headers={"user-agent":"ALVES-PRO/1.0","accept":"*/*"};
     if(req.headers.range) headers.range=req.headers.range;
-    const upstream=await safeFetch(raw,{method:"GET",headers,timeout:60000});
+    // Sem timeout de duração: transmissões longas não podem abortar após 60 segundos.
+    upstream=await safeFetch(raw,{method:"GET",headers,timeout:0});
     if(!upstream.ok && upstream.status!==206){await upstream.body?.cancel();return res.status(502).json({error:"Falha no fluxo do provedor: HTTP "+upstream.status});}
+    const type=upstream.headers.get("content-type")||"application/octet-stream";
+    const isManifest=/mpegurl/i.test(type)||/\.m3u8(?:$|\?)/i.test(raw);
+    if(isManifest){
+      const text=await upstream.text();
+      if(text.length>10*1024*1024) return res.status(502).json({error:"Manifesto HLS muito grande."});
+      const proxy=(uri)=>"/api/stream?u="+encodeURIComponent(new URL(uri,raw).toString());
+      const rewritten=text.split(/\r?\n/).map(line=>{
+        const t=line.trim();
+        if(!t) return line;
+        if(t.startsWith("#")){
+          return line.replace(/URI="([^"]+)"/g,(_m,uri)=>'URI="'+proxy(uri)+'"');
+        }
+        return proxy(t);
+      }).join("\n");
+      return res.status(upstream.status).set("Content-Type","application/vnd.apple.mpegurl").set("Cache-Control","no-store").send(rewritten);
+    }
     for(const h of ["content-type","content-length","content-range","accept-ranges","last-modified","etag"]) {
       const v=upstream.headers.get(h); if(v) res.set(h,v);
     }
-    res.status(upstream.status);
-    res.set("Cache-Control","no-store");
+    res.status(upstream.status).set("Cache-Control","no-store");
     if(!upstream.body) return res.end();
-    Readable.fromWeb(upstream.body).pipe(res);
-    req.on("close",()=>{if(!res.writableEnded) upstream.body.cancel().catch(()=>{});});
-  }catch(e){if(!res.headersSent) res.status(502).json({error:e.message||"Falha ao abrir transmissão."});else res.destroy(e);}
+    await pipeline(Readable.fromWeb(upstream.body),res);
+  }catch(e){
+    if(upstream?.body) await upstream.body.cancel().catch(()=>{});
+    if(!res.headersSent) res.status(502).json({error:e.message||"Falha ao abrir transmissão."});
+    else if(!res.destroyed) res.destroy();
+  }
 });
 
 app.use(express.static(ROOT,{index:"index.html",fallthrough:true}));
