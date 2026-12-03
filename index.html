@@ -84,7 +84,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
   <script>
   (()=>{
     'use strict';
-    const $=s=>document.querySelector(s), main=$('#main'), video=$('#video');
+    const $=s=>document.querySelector(s), main=$('#main'); let video=$('#video');
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const icon=n=>`<svg class="icon" aria-hidden="true"><use href="#i-${n}"/></svg>`;
     const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
