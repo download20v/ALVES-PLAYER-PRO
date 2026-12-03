@@ -153,6 +153,18 @@
       .brand .pro{padding:5px 8px;letter-spacing:1.5px}
       .login-intro .brand,.home>.brand{font-size:30px;letter-spacing:2.5px}
     }
+
+/* ALVES PRO — identidade visual premium */
+.alves-mark{width:42px;height:34px;flex:0 0 auto;filter:drop-shadow(0 0 7px rgba(238,20,42,.34))}
+#sidebar .mini-logo{display:flex;align-items:center;justify-content:center;padding:4px!important;border:1px solid rgba(239,30,49,.38);background:linear-gradient(145deg,#191b22,#08090d)!important;border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.12)}
+#sidebar .mini-logo .alves-mark{width:48px;height:42px}
+#topbar .brand.small-brand{display:flex;align-items:center;gap:9px;font-family:Montserrat,Inter,Arial,sans-serif;font-weight:950;letter-spacing:1.7px}
+#topbar .brand.small-brand .alves-mark{width:39px;height:31px}
+.alves-wordmark{display:inline-flex;align-items:center;gap:6px;line-height:1}
+.alves-wordmark>span{color:#f2f4f8;text-shadow:0 1px 0 #777,0 4px 12px rgba(0,0,0,.55);font-weight:950;letter-spacing:2px}
+.alves-wordmark>b{color:#fff;background:linear-gradient(135deg,#ff4657,#c50924 65%,#790719);border:1px solid rgba(255,115,126,.75);border-radius:6px;padding:5px 8px;font-size:.72em;letter-spacing:1.5px;box-shadow:0 3px 12px rgba(218,13,39,.3)}
+@media(max-width:700px){#topbar .brand.small-brand .alves-mark{width:32px;height:26px}.alves-wordmark>span{letter-spacing:1px}}
+
 </style>
   <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css">
@@ -185,7 +197,7 @@
     <button id="portrait-btn" class="link">Continuar na vertical</button>
   </div>
   <aside id="sidebar" aria-label="Navegação principal">
-    <button class="mini-logo nav-btn" data-go="home" aria-label="ALVES PRO — Início" style="width:60px;height:58px"><span class="mini-word">ALVES</span><b>PRO</b></button>
+    <button class="mini-logo nav-btn" data-go="home" aria-label="ALVES PRO — Início" style="width:60px;height:58px"><svg class="alves-mark" viewBox="0 0 100 76" role="img" aria-label="Símbolo ALVES PRO"><defs><linearGradient id="alvesChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#9ba4b2"/><stop offset="1" stop-color="#f7f8fb"/></linearGradient><linearGradient id="alvesRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5965"/><stop offset=".55" stop-color="#ed1028"/><stop offset="1" stop-color="#8c0719"/></linearGradient></defs><path d="M8 65 43 7h15l34 58H75L51 23 25 65Z" fill="url(#alvesChrome)" stroke="#fff" stroke-width="1.2"/><path d="M38 42 56 32 56 52Z" fill="url(#alvesRed)" stroke="#ff6470" stroke-width="2"/><path d="M9 61C34 76 74 67 91 35" fill="none" stroke="url(#alvesRed)" stroke-width="5" stroke-linecap="round"/><path d="M12 66C39 79 77 69 94 39" fill="none" stroke="#ff6470" stroke-width="1.2" opacity=".8"/></svg></button>
     <button class="nav-btn" data-go="home" title="Início" aria-label="Início"><svg class="icon"><use href="#i-home"/></svg></button>
     <button class="nav-btn" data-go="live" title="Canais" aria-label="Canais"><svg class="icon"><use href="#i-tv"/></svg></button>
     <button class="nav-btn" data-go="movie" title="Filmes" aria-label="Filmes"><svg class="icon"><use href="#i-film"/></svg></button>
@@ -195,7 +207,7 @@
     <div class="nav-spacer"></div>
     <button class="nav-btn" data-go="settings" title="Configurações" aria-label="Configurações"><svg class="icon"><use href="#i-settings"/></svg></button>
   </aside>
-  <header id="topbar"><button class="btn ghost" data-go="home"><span class="brand small-brand">ALVES <span class="pro">PRO</span></span></button></header>
+  <header id="topbar"><button class="btn ghost" data-go="home"><svg class="alves-mark" viewBox="0 0 100 76" role="img" aria-label="Símbolo ALVES PRO"><defs><linearGradient id="alvesChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#9ba4b2"/><stop offset="1" stop-color="#f7f8fb"/></linearGradient><linearGradient id="alvesRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5965"/><stop offset=".55" stop-color="#ed1028"/><stop offset="1" stop-color="#8c0719"/></linearGradient></defs><path d="M8 65 43 7h15l34 58H75L51 23 25 65Z" fill="url(#alvesChrome)" stroke="#fff" stroke-width="1.2"/><path d="M38 42 56 32 56 52Z" fill="url(#alvesRed)" stroke="#ff6470" stroke-width="2"/><path d="M9 61C34 76 74 67 91 35" fill="none" stroke="url(#alvesRed)" stroke-width="5" stroke-linecap="round"/><path d="M12 66C39 79 77 69 94 39" fill="none" stroke="#ff6470" stroke-width="1.2" opacity=".8"/></svg><span class="alves-wordmark"><span>ALVES</span><b>PRO</b></span></button></header>
   <main id="main"></main>
   <div id="player-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Reprodutor">
     <div class="player-box" id="player-box">
