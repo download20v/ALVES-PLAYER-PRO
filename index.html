@@ -24,7 +24,99 @@
     @media(max-width:1100px){.grid.live{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.vod{grid-template-columns:repeat(5,minmax(0,1fr))}.episodes{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:760px){.catalog-layout{grid-template-columns:1fr}.categories{position:static;max-height:none}.category-list{flex-direction:row;overflow:auto}.category{flex:none;width:auto}.category .count{display:none}.grid.live{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.vod{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.secondary{grid-template-columns:repeat(3,1fr)}.login-page{grid-template-columns:1fr}.details{grid-template-columns:150px minmax(0,1fr)}}
     @media(orientation:portrait) and (max-width:900px){#sidebar{display:none}#topbar{display:block}#main{margin-left:0;padding:14px}.page-title{font-size:20px}.tiles{grid-template-columns:1fr}.tile{min-height:105px}.tiles.secondary{grid-template-columns:repeat(2,1fr)}.login-page{min-height:auto;gap:22px}.grid.live{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.vod{grid-template-columns:repeat(3,minmax(0,1fr))}.toolbar{grid-template-columns:1fr}.details{grid-template-columns:1fr}.details .cover{width:160px}.episodes{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.settings-grid .wide{grid-column:auto}.brand{font-size:24px}.brand img{width:120px}.pro{font-size:16px}}
-  </style>
+  
+    /* ALVES PRO — REFINO VISUAL V1 */
+    :root{
+      --bg:#080910;--card:#111521;--card2:#1a2231;--text:#f7f8fc;
+      --muted:#9ca7b8;--primary:#e32636;--primary2:#ff4654;
+      --border:rgba(255,255,255,.09);--accent:#ff5965;
+      --tile1:#24121b;--tile2:#411522;
+    }
+    body{background-image:radial-gradient(ellipse at 72% -10%,rgba(227,38,54,.17),transparent 38%),linear-gradient(180deg,#090b13 0%,var(--bg) 55%)}
+    #sidebar{width:88px;padding:18px 8px;gap:10px;background:rgba(9,11,18,.96);border-right:1px solid rgba(255,255,255,.08)}
+    #sidebar .mini-logo{margin-bottom:20px}
+    .nav-btn{width:56px;height:52px;border:1px solid transparent;border-radius:15px;transition:background .18s,border-color .18s,transform .18s}
+    .nav-btn .icon{width:23px;height:23px}
+    .nav-btn:hover,.nav-btn.active{background:linear-gradient(145deg,#ed2939,#a90f28);border-color:rgba(255,255,255,.12);box-shadow:0 8px 22px rgba(227,38,54,.22);transform:translateY(-1px)}
+    #main{margin-left:88px;padding:28px 30px 36px}
+    .page{max-width:1580px}
+    .page-title{font-size:27px;letter-spacing:.3px;text-transform:none;font-weight:850}
+    .home{max-width:1240px;text-align:left}
+    .home>.brand{justify-content:flex-start;margin:4px 0 18px}
+    .home .welcome{margin:0 0 24px;font-size:15px}
+    .tiles{gap:18px}
+    .tile{min-height:172px;align-items:flex-start;padding:24px 26px;border-radius:18px;background:linear-gradient(135deg,rgba(227,38,54,.20),rgba(26,34,49,.96) 58%),var(--card);border:1px solid rgba(255,255,255,.09);box-shadow:0 16px 36px rgba(0,0,0,.2);text-align:left;font-size:15px;letter-spacing:.5px}
+    .tile:hover{transform:translateY(-4px);border-color:rgba(255,89,101,.55);box-shadow:0 20px 40px rgba(0,0,0,.28)}
+    .tile .icon{width:42px;height:42px;color:#ff6470}
+    .tiles.secondary{gap:12px;margin-top:14px}
+    .secondary .tile{min-height:100px;padding:16px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));font-size:11px}
+    .secondary .tile .icon{width:25px;height:25px}
+    .home-footer{justify-content:flex-start;margin-top:22px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:rgba(17,21,33,.72)}
+    .catalog-layout{grid-template-columns:238px minmax(0,1fr);gap:22px}
+    .categories{padding:12px;border:1px solid var(--border);border-radius:15px;background:rgba(17,21,33,.72)}
+    .category{padding:11px 12px;border-radius:9px;background:transparent}
+    .category:hover{background:rgba(255,255,255,.055)}
+    .category.active{background:linear-gradient(100deg,#e32636,#a9152b);box-shadow:0 6px 18px rgba(227,38,54,.16)}
+    .toolbar{grid-template-columns:minmax(0,1fr) 190px;gap:12px;margin-bottom:16px}
+    .input,select{min-height:44px;border-radius:10px;background:#141b28;border-color:rgba(255,255,255,.1)}
+    .poster{border-radius:12px;background:#111521;border-color:rgba(255,255,255,.08)}
+    .poster:hover{transform:translateY(-3px) scale(1.015);border-color:rgba(255,89,101,.55);box-shadow:0 12px 24px rgba(0,0,0,.24)}
+    .poster-name{padding:9px 9px;font-size:12px;font-weight:650}
+    .live .poster-img{aspect-ratio:16/10;padding:13px;background:linear-gradient(145deg,#1a2231,#0e121c)}
+    .vod .poster-img{background:#171d2a}
+    .card{border-color:rgba(255,255,255,.09);border-radius:17px;background:linear-gradient(145deg,rgba(23,29,42,.98),rgba(15,19,29,.98));box-shadow:0 18px 45px rgba(0,0,0,.18)}
+    .btn{min-height:40px;border-radius:10px}
+    .btn.primary{background:linear-gradient(110deg,#ed2939,#b9162b);box-shadow:0 7px 18px rgba(227,38,54,.18)}
+    .selected-category{margin-bottom:15px}
+    .selected-category h2{font-size:21px;font-weight:800}
+    .pill{border:1px solid var(--border);background:#151c29}
+    .player-box{overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:12px}
+    #toast{bottom:calc(24px + env(safe-area-inset-bottom));border-radius:12px}
+    /* Foco visível e navegação por controle remoto/teclado */
+    button:focus-visible,.poster:focus-visible,.category:focus-visible{outline:3px solid #ff6975;outline-offset:3px;z-index:2}
+    @media(min-width:761px){
+      #sidebar .nav-btn[title]::after{content:attr(title);position:absolute;left:78px;padding:6px 9px;border-radius:7px;background:#202838;color:#fff;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transform:translateX(-4px);transition:.15s}
+      #sidebar .nav-btn[title]:hover::after{opacity:1;transform:translateX(0)}
+    }
+    @media(max-width:760px){
+      #sidebar{display:flex;inset:auto 0 0;width:100%;height:calc(66px + env(safe-area-inset-bottom));padding:5px 5px calc(5px + env(safe-area-inset-bottom));flex-direction:row;justify-content:space-around;align-items:center;gap:2px;border-right:0;border-top:1px solid rgba(255,255,255,.1);background:rgba(9,11,18,.97);backdrop-filter:blur(18px)}
+      #sidebar .mini-logo,#sidebar .nav-spacer{display:none}
+      #sidebar .nav-btn{width:auto;min-width:0;max-width:15%;height:52px;flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;border-radius:11px;padding:4px 2px}
+      #sidebar .nav-btn .icon{width:20px;height:20px}
+      #sidebar .nav-btn::after{content:attr(title);font-size:9px;line-height:1;color:currentColor;white-space:nowrap}
+      #sidebar .nav-btn.active{background:rgba(227,38,54,.22);border-color:rgba(255,89,101,.24);box-shadow:none;transform:none}
+      #topbar{display:block;top:0;padding:8px 12px;background:rgba(9,11,18,.94);border-bottom:1px solid rgba(255,255,255,.08)}
+      #main{margin-left:0;padding:16px 14px calc(84px + env(safe-area-inset-bottom))}
+      .home>.brand{justify-content:center}
+      .home .welcome{text-align:center}
+      .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+      .tile{min-height:112px;padding:14px 10px;align-items:center;gap:9px;text-align:center;font-size:11px;letter-spacing:0}
+      .tile .icon{width:30px;height:30px}
+      .tiles.secondary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .secondary .tile{min-height:82px;padding:10px 6px;font-size:9px}
+      .secondary .tile .icon{width:22px;height:22px}
+      .catalog-layout{gap:12px}
+      .categories{padding:9px;border-radius:12px}
+      .category-list{gap:6px}
+      .category{padding:9px 12px}
+      .page-title{font-size:22px}
+      .toolbar{grid-template-columns:minmax(0,1fr);gap:8px}
+      .grid.live{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .grid.vod{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+      .poster-name{font-size:11px;padding:7px}
+      .home-footer{justify-content:center;text-align:center;flex-wrap:wrap}
+    }
+    @media(max-width:380px){
+      #sidebar .nav-btn::after{font-size:8px}
+      .grid.vod{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .tiles.secondary{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(min-width:761px) and (max-width:1100px){
+      #main{padding:22px}
+      .grid.live{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .grid.vod{grid-template-columns:repeat(5,minmax(0,1fr))}
+    }
+</style>
   <link rel="stylesheet" href="https://vjs.zencdn.net/8.23.4/video-js.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css">
 </head>
