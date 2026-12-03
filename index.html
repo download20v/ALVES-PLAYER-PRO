@@ -157,12 +157,13 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       closePlayer(false);$('#player-title').textContent=title;$('#player-error').classList.add('hidden');$('#player-modal').classList.remove('hidden');
       video.playbackRate=1;video.autoplay=true;video.muted=true;video.playsInline=true;$('#speed').value='1';
       let fallbackUsed=false;
-      const startNative=()=>{video.src=proxyUrl(src);video.load();video.play().catch(()=>{})};
+      const autoPlay=()=>video.play().then(()=>{video.muted=false}).catch(()=>{video.muted=true;video.play().catch(()=>{})});
+      const startNative=()=>{video.src=proxyUrl(src);video.load();autoPlay()};
       const startHls=(url)=>{
         if(window.Hls&&Hls.isSupported()){
           hls=new Hls({enableWorker:true,lowLatencyMode:live,backBufferLength:60,maxBufferLength:30});
           hls.loadSource(proxyUrl(url));hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
+          hls.on(Hls.Events.MANIFEST_PARSED,()=>autoPlay());
           hls.on(Hls.Events.ERROR,(_e,data)=>{
             if(!data.fatal||!hls)return;
             if(data.type===Hls.ErrorTypes.NETWORK_ERROR)hls.startLoad();
@@ -177,7 +178,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
         if(!window.mpegts||!mpegts.isSupported()){playerError('Este aparelho não oferece suporte a MPEG-TS por navegador.');return}
         try{
           mpegPlayer=mpegts.createPlayer({type:'mpegts',isLive:!!live,url:proxyUrl(url),hasAudio:true,hasVideo:true},{enableWorker:true,lazyLoad:false,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:8,liveBufferLatencyMinRemain:2,stashInitialSize:128});
-          mpegPlayer.attachMediaElement(video);mpegPlayer.load();mpegPlayer.play().catch(()=>{});
+          mpegPlayer.attachMediaElement(video);mpegPlayer.load();mpegPlayer.play().then(()=>{video.muted=false}).catch(()=>{video.muted=true;mpegPlayer.play().catch(()=>{})});
           mpegPlayer.on(mpegts.Events.ERROR,()=>{
             if(!fallbackUsed&&live){fallbackUsed=true;destroyStreamPlayers();startHls(url.replace(/\.ts(?:\?.*)?$/i,'.m3u8'))}
             else playerError('Falha ao abrir o canal. O provedor pode exigir outro formato ou bloquear a reprodução neste navegador.');
