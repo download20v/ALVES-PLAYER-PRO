@@ -57,7 +57,49 @@ async function safeFetch(raw, options={}, redirects=0){
   }
   return response;
 }
-app.get("/api/health",(req,res)=>res.json({ok:true,service:"ALVES PRO API",version:"1.0.0"}));
+app.get("/api/health",(req,res)=>res.json({ok:true,service:"ALVES PRO API",version:"1.1.0"}));
+
+const XTREAM_ACTIONS=new Set([
+  "get_live_categories","get_live_streams",
+  "get_vod_categories","get_vod_streams","get_vod_info",
+  "get_series_categories","get_series","get_series_info"
+]);
+app.post("/api/xtream",async(req,res)=>{
+  try{
+    const base=String(req.body?.base||"").trim();
+    const username=String(req.body?.username||"");
+    const password=String(req.body?.password||"");
+    const action=String(req.body?.action||"");
+    const params=req.body?.params&&typeof req.body.params==="object"&&!Array.isArray(req.body.params)?req.body.params:{};
+    if(!username||!password) return res.status(400).json({error:"Informe usuário e senha do provedor."});
+    if(username.length>256||password.length>512) return res.status(400).json({error:"Credenciais com tamanho inválido."});
+    const target=await validateTarget(base);
+    target.pathname=target.pathname.replace(/\\/+$/,"")+"/player_api.php";
+    target.search="";
+    target.searchParams.set("username",username);
+    target.searchParams.set("password",password);
+    if(action){
+      if(!XTREAM_ACTIONS.has(action)) return res.status(400).json({error:"Ação Xtream não permitida."});
+      target.searchParams.set("action",action);
+    }
+    for(const [key,value] of Object.entries(params)){
+      if(!["category_id","vod_id","series_id","episode_id"].includes(key)) continue;
+      target.searchParams.set(key,String(value));
+    }
+    const upstream=await safeFetch(target.toString(),{
+      method:"GET",
+      headers:{accept:"application/json, text/plain, */*","user-agent":"ALVES-PRO/1.1"},
+      timeout:45000
+    });
+    if(!upstream.ok){await upstream.body?.cancel();return res.status(502).json({error:"O provedor respondeu com HTTP "+upstream.status+"."});}
+    const raw=await upstream.text();
+    if(!raw.trim()) return res.status(502).json({error:"O provedor retornou uma resposta vazia. Confira servidor, usuário e senha."});
+    let data;
+    try{data=JSON.parse(raw)}catch{return res.status(502).json({error:"Resposta inválida do provedor. Confira se o endereço é o servidor Xtream correto."});}
+    if(data?.user_info&&Number(data.user_info.auth)===0) return res.status(401).json({error:"Usuário ou senha não reconhecidos pelo provedor."});
+    res.set("Cache-Control","no-store").json(data);
+  }catch(e){res.status(502).json({error:e.message||"Falha ao consultar o provedor Xtream."});}
+});
 
 app.post("/api/text",async(req,res)=>{
   try{
