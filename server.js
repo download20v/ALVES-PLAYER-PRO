@@ -11,6 +11,15 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 app.disable("x-powered-by");
+app.use((req,res,next)=>{
+  res.setHeader("X-Content-Type-Options","nosniff");
+  res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cross-Origin-Opener-Policy","same-origin");
+  // Report-only first: the legacy single-file UI still uses inline scripts and vetted HTTPS CDNs.
+  res.setHeader("Content-Security-Policy-Report-Only","default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  next();
+});
 app.use(express.json({limit:"8kb"}));
 
 const hits = new Map();
