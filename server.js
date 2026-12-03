@@ -1,0 +1,99 @@
+import express from "express";
+import dns from "node:dns/promises";
+import net from "node:net";
+import ipaddr from "ipaddr.js";
+import { Readable } from "node:stream";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const app = express();
+const PORT = process.env.PORT || 10000;
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+app.disable("x-powered-by");
+app.use(express.json({limit:"8kb"}));
+
+const hits = new Map();
+function rateLimit(req,res,next){
+  const key = req.ip || "unknown";
+  const now = Date.now();
+  const entry = hits.get(key) || {start:now,count:0};
+  if(now-entry.start > 60000){entry.start=now;entry.count=0;}
+  entry.count++;
+  hits.set(key,entry);
+  if(entry.count > 180) return res.status(429).json({error:"Muitas solicitações. Aguarde um minuto."});
+  next();
+}
+app.use("/api",rateLimit);
+
+function isPublicAddress(value){
+  try {
+    const addr = ipaddr.process(value);
+    return addr.range() === "unicast";
+  } catch { return false; }
+}
+async function validateTarget(raw){
+  let u;
+  try { u = new URL(String(raw || "")); } catch { throw new Error("URL inválida."); }
+  if(!["http:","https:"].includes(u.protocol)) throw new Error("Use um endereço HTTP ou HTTPS.");
+  if(u.username || u.password) { /* credenciais em URL são permitidas para provedores IPTV */ }
+  if(!u.hostname || u.hostname==="localhost" || u.hostname.endsWith(".local")) throw new Error("Endereço de servidor não permitido.");
+  const host = u.hostname.replace(/^\[|\]$/g,"");
+  let addresses;
+  if(net.isIP(host)) addresses=[{address:host}];
+  else addresses=await dns.lookup(host,{all:true,verbatim:true});
+  if(!addresses.length || addresses.some(x=>!isPublicAddress(x.address))) throw new Error("O endereço do servidor não é público ou não pode ser acessado.");
+  return u;
+}
+async function safeFetch(raw, options={}, redirects=0){
+  const u = await validateTarget(raw);
+  const response = await fetch(u,{...options,redirect:"manual",signal:AbortSignal.timeout(options.timeout || 30000)});
+  if([301,302,303,307,308].includes(response.status)){
+    if(redirects>=4) throw new Error("O servidor redirecionou muitas vezes.");
+    const loc=response.headers.get("location");
+    if(!loc) throw new Error("Redirecionamento inválido.");
+    const next=new URL(loc,u).toString();
+    return safeFetch(next,options,redirects+1);
+  }
+  return response;
+}
+app.get("/api/health",(req,res)=>res.json({ok:true,service:"ALVES PRO API",version:"1.0.0"}));
+
+app.post("/api/text",async(req,res)=>{
+  try{
+    const target=await validateTarget(req.body?.url);
+    const upstream=await safeFetch(target.toString(),{
+      method:"GET",
+      headers:{accept:"application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, application/json, */*","user-agent":"ALVES-PRO/1.0"},
+      timeout:30000
+    });
+    if(!upstream.ok){await upstream.body?.cancel();return res.status(502).json({error:"O provedor respondeu com HTTP "+upstream.status+"."});}
+    const type=upstream.headers.get("content-type")||"text/plain; charset=utf-8";
+    const body=await upstream.text();
+    if(!body.trim()) return res.status(502).json({error:"O provedor respondeu sem conteúdo."});
+    if(body.length>20*1024*1024) return res.status(413).json({error:"A lista excede o limite de 20 MB."});
+    res.set("Content-Type",type).set("Cache-Control","no-store").send(body);
+  }catch(e){res.status(502).json({error:e.message||"Falha ao consultar o provedor."});}
+});
+
+app.get("/api/stream",async(req,res)=>{
+  try{
+    const raw=req.query.u;
+    if(typeof raw!=="string" || !raw) return res.status(400).json({error:"URL de transmissão ausente."});
+    const headers={"user-agent":"ALVES-PRO/1.0","accept":"*/*"};
+    if(req.headers.range) headers.range=req.headers.range;
+    const upstream=await safeFetch(raw,{method:"GET",headers,timeout:60000});
+    if(!upstream.ok && upstream.status!==206){await upstream.body?.cancel();return res.status(502).json({error:"Falha no fluxo do provedor: HTTP "+upstream.status});}
+    for(const h of ["content-type","content-length","content-range","accept-ranges","last-modified","etag"]) {
+      const v=upstream.headers.get(h); if(v) res.set(h,v);
+    }
+    res.status(upstream.status);
+    res.set("Cache-Control","no-store");
+    if(!upstream.body) return res.end();
+    Readable.fromWeb(upstream.body).pipe(res);
+    req.on("close",()=>{if(!res.writableEnded) upstream.body.cancel().catch(()=>{});});
+  }catch(e){if(!res.headersSent) res.status(502).json({error:e.message||"Falha ao abrir transmissão."});else res.destroy(e);}
+});
+
+app.use(express.static(ROOT,{index:"index.html",fallthrough:true}));
+app.get("*",(req,res)=>res.sendFile(path.join(ROOT,"index.html")));
+app.listen(PORT,"0.0.0.0",()=>console.log("ALVES PRO API ouvindo na porta "+PORT));
