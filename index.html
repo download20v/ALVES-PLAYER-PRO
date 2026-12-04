@@ -708,7 +708,7 @@ const grid=main.querySelector('.settings-grid');if(!grid)return;
 const c=cfg(),card=document.createElement('section');card.className='card wide';card.id='alves-cloud-card';
 card.innerHTML=`<h2>Conta e sincronização na nuvem</h2><p class="muted small">Conecte seu projeto Supabase para sincronizar listas entre aparelhos. As URLs e credenciais do provedor são criptografadas no aparelho antes do envio; use a mesma senha de criptografia em todos os dispositivos. O vídeo continua vindo diretamente do provedor.</p>
 <div class="settings-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-<label class="small">Project URL<input class="input" id="alves-sb-url" type="url" placeholder="https://seu-projeto.supabase.co" value="${esc(c.url||'')}" autocomplete="url"></label>
+<label class="small">Project URL<input class="input" id="alves-sb-url" type="url" placeholder="https://seu-projeto.supabase.co" value="${esc(c.url||'https://becjnlcjrodcznucnaeg.supabase.co')}" autocomplete="url"></label>
 <label class="small">Publishable key / anon public key<input class="input" id="alves-sb-key" type="password" placeholder="Chave pública do projeto" value="${esc(c.key||'')}" autocomplete="off"></label>
 <label class="small">E-mail<input class="input" id="alves-sb-email" type="email" placeholder="seu@email.com" autocomplete="email"></label>
 <label class="small">Senha da conta<input class="input" id="alves-sb-pass" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="current-password"></label>
