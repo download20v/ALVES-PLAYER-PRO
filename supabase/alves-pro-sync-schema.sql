@@ -56,6 +56,14 @@ create table if not exists public.alves_user_state (
   updated_at timestamptz not null default now()
 );
 
+-- IDs locais antigos do app não são UUID; usar local_id evita falha ao sincronizar.
+alter table public.alves_playlists add column if not exists local_id text;
+alter table public.alves_playlists add column if not exists encrypted_payload text;
+alter table public.alves_playlists drop constraint if exists alves_playlist_source_check;
+alter table public.alves_playlists add constraint alves_playlist_source_check
+  check (source_type in ('m3u','xtream') and local_id is not null and encrypted_payload is not null);
+create unique index if not exists alves_playlists_owner_local_idx on public.alves_playlists(owner_id,local_id);
+
 create index if not exists alves_playlists_owner_idx on public.alves_playlists(owner_id);
 create index if not exists alves_playlist_shares_user_idx on public.alves_playlist_shares(user_id);
 
