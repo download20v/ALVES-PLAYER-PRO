@@ -129,9 +129,9 @@ app.post("/api/text",async(req,res)=>{
     const upstream=await safeFetch(target.toString(),{
       method:"GET",
       headers:{accept:"application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, application/json, */*","user-agent":"ALVES-PRO/1.0"},
-      timeout:180000
+      timeout:90000
     });
-    if(!upstream.ok){await upstream.body?.cancel();return res.status(502).json({error:"O provedor respondeu com HTTP "+upstream.status+"."});}
+    if(!upstream.ok){await upstream.body?.cancel();return res.status(502).json({error:"O servidor da lista respondeu com HTTP "+upstream.status+"."});}
     const type=upstream.headers.get("content-type")||"text/plain; charset=utf-8";
     const maxBytes=150*1024*1024;
     const declared=Number(upstream.headers.get("content-length")||0);
@@ -147,7 +147,7 @@ app.post("/api/text",async(req,res)=>{
     const body=Buffer.concat(chunks,total).toString("utf8");
     if(!body.trim()) return res.status(502).json({error:"O provedor respondeu sem conteúdo."});
     res.set("Content-Type",type).set("Cache-Control","no-store").send(body);
-  }catch(e){res.status(502).json({error:e.message||"Falha ao consultar o provedor."});}
+  }catch(e){const timed=/timed out|timeout|abort/i.test(String(e.message||""));res.status(timed?504:502).json({error:timed?"O servidor da lista não respondeu dentro de 90 segundos. Verifique o link com o provedor.":(e.message||"Falha ao consultar o servidor da lista.")});}
 });
 
 app.get("/api/stream",async(req,res)=>{
