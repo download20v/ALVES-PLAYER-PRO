@@ -405,6 +405,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     for(const k of Object.keys(ui))ui[k]={cat:'all',q:'',catQ:'',sort:'name-asc',limit:120};
     let loginMode='xtream',renderToken=0,seriesContext=null,hls=null,playback=null,toastTimer,lastPositionSave=0,videoJsPlayer=null,plyrPlayer=null,shakaPlayer=null,currentPlayerEngine='auto',activePlayback=null;
     const catalogData={live:null,movie:null,series:null};
+    const API_BASE='https://alves-pro-api.onrender.com';
     function toast(message){const el=$('#toast');el.textContent=message;el.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),3200)}
     function applyTheme(){document.documentElement.dataset.theme=state.settings.theme||'classic'}
     function activePage(){return(location.hash.replace(/^#\/?/,'').split('/')[0]||'live')}
@@ -416,7 +417,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       if(location.protocol==='file:')throw new Error('O acesso a listas exige o ALVES PRO hospedado com o serviço /api/text. Abrir o HTML diretamente não conecta ao servidor.');
       let target;try{target=new URL(String(url).trim())}catch{throw new Error('Endereço da lista inválido.')}if(!['http:','https:'].includes(target.protocol))throw new Error('Use um endereço HTTP ou HTTPS.');
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),180000);
-      try{const r=await fetch('/api/text',{method:'POST',headers:{'content-type':'application/json','accept':'text/plain,application/json'},body:JSON.stringify({url:target.href}),signal:controller.signal,credentials:'same-origin'});
+      try{const r=await fetch(`${API_BASE}/api/text`,{method:'POST',headers:{'content-type':'application/json','accept':'text/plain,application/json'},body:JSON.stringify({url:target.href}),signal:controller.signal,credentials:'same-origin'});
         if(!r.ok){if(r.status===400)throw new Error('URL rejeitada pelo servidor.');if(r.status===404||r.status===501)throw new Error('Serviço de listas /api/text não instalado no servidor.');if(r.status===413)throw new Error('A lista ultrapassa o novo limite de 150 MB. Peça ao provedor uma lista reduzida.');throw new Error('Falha no servidor ('+r.status+'). Confira a hospedagem e tente novamente.');}
         const body=await r.text();if(!body.trim())throw new Error('O servidor retornou uma lista vazia.');return body;
       }catch(e){if(e.name==='AbortError')throw new Error('Tempo esgotado ao carregar a lista. Verifique a internet ou o servidor.');if(e instanceof TypeError)throw new Error('Não foi possível conectar ao servidor ALVES PRO. Verifique a hospedagem e a conexão.');throw e}finally{clearTimeout(timer)}
@@ -425,13 +426,13 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       if(location.protocol==='file:')throw new Error('O acesso Xtream exige o ALVES PRO hospedado com o serviço de API.');
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
       try{
-        const r=await fetch('/api/xtream',{method:'POST',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({base:p.base,username:p.username,password:p.password,action:action||'',params}),signal:controller.signal,credentials:'same-origin'});
+        const r=await fetch(`${API_BASE}/api/xtream`,{method:'POST',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({base:p.base,username:p.username,password:p.password,action:action||'',params}),signal:controller.signal,credentials:'same-origin'});
         let data;try{data=await r.json()}catch{throw new Error('O servidor retornou uma resposta inválida.')}
         if(!r.ok)throw new Error(data.error||'Falha ao consultar o provedor ('+r.status+').');
         return data;
       }catch(e){if(e.name==='AbortError')throw new Error('Tempo esgotado ao autenticar ou carregar o catálogo.');if(e instanceof TypeError)throw new Error('Não foi possível conectar à API ALVES PRO.');throw e}finally{clearTimeout(timer)}
     }
-    function proxyUrl(url){if(location.protocol==='file:')return url;let target;try{target=new URL(String(url),location.href)}catch{return ''}if(!['http:','https:'].includes(target.protocol))return '';return '/api/stream?u='+encodeURIComponent(target.href)}
+    function proxyUrl(url){if(location.protocol==='file:')return url;let target;try{target=new URL(String(url),location.href)}catch{return ''}if(!['http:','https:'].includes(target.protocol))return '';return `${API_BASE}/api/stream?u=${encodeURIComponent(target.href)}`}
     function streamUrl(p,kind,id,ext){const seg=kind==='live'?'live':kind==='movie'?'movie':'series';return`${p.base.replace(/\/+$/,'')}/${seg}/${encodeURIComponent(p.username)}/${encodeURIComponent(p.password)}/${id}.${ext||(kind==='live'?'ts':'mp4')}`}
     const episodePatterns=[/(?:^|[\s._-])S(\d{1,2})\s*E(\d{1,3})(?=$|[\s._-])/i,/(?:^|[\s._-])T(\d{1,2})\s*E(\d{1,3})(?=$|[\s._-])/i,/(?:^|[\s._-])Temporada\s*(\d{1,2})\s*(?:Epis[oó]dio|Ep|E)\s*(\d{1,3})(?=$|[\s._-])/i,/(?:^|[\s._-])(\d{1,2})x(\d{1,3})(?=$|[\s._-])/i];
     const singleEpisode=/(?:^|[\s._-])(?:Epis[oó]dio|Ep|E)\s*[._-]?\s*(\d{1,3})(?=$|[\s._-])/i;
