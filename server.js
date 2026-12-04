@@ -10,6 +10,19 @@ import { fileURLToPath } from "node:url";
 const app = express();
 const PORT = process.env.PORT || 10000;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const ALLOWED_ORIGINS = new Set(["https://alves-pro-preview.onrender.com"]);
+app.use((req,res,next)=>{
+  const origin=req.headers.origin;
+  if(origin && ALLOWED_ORIGINS.has(origin)){
+    res.setHeader('Access-Control-Allow-Origin',origin);
+    res.setHeader('Vary','Origin');
+    res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers','Content-Type, Range');
+    res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Length, Content-Range, Content-Type');
+  }
+  if(req.method==='OPTIONS') return res.sendStatus(origin && ALLOWED_ORIGINS.has(origin)?204:403);
+  next();
+});
 app.disable("x-powered-by");
 app.use((req,res,next)=>{
   res.setHeader("X-Content-Type-Options","nosniff");
