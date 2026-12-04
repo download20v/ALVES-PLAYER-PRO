@@ -69,63 +69,65 @@ create policy "alves admins read own or admin"
 on public.alves_admins for select to authenticated
 using (user_id = auth.uid() or public.alves_is_admin());
 
+
+-- Helpers SECURITY DEFINER evitam recursão entre as políticas de listas e compartilhamentos.
+create or replace function public.alves_can_access_playlist(p_playlist_id uuid)
+returns boolean language sql stable security definer set search_path=public as $$
+  select exists(select 1 from public.alves_playlists p where p.id=p_playlist_id and
+    (p.owner_id=auth.uid() or public.alves_is_admin()
+     or exists(select 1 from public.alves_playlist_shares s where s.playlist_id=p.id and s.user_id=auth.uid())));
+$$;
+create or replace function public.alves_can_manage_playlist(p_playlist_id uuid)
+returns boolean language sql stable security definer set search_path=public as $$
+  select exists(select 1 from public.alves_playlists p where p.id=p_playlist_id and (p.owner_id=auth.uid() or public.alves_is_admin()));
+$$;
+revoke all on function public.alves_can_access_playlist(uuid) from public;
+revoke all on function public.alves_can_manage_playlist(uuid) from public;
+grant execute on function public.alves_can_access_playlist(uuid) to authenticated;
+grant execute on function public.alves_can_manage_playlist(uuid) to authenticated;
+
+drop policy if exists "alves admins read own or admin" on public.alves_admins;
+create policy "alves admins read own or admin" on public.alves_admins for select to authenticated
+using (user_id=auth.uid() or public.alves_is_admin());
+
 drop policy if exists "alves playlist read owner shared recipient admin" on public.alves_playlists;
-create policy "alves playlist read owner shared recipient admin"
-on public.alves_playlists for select to authenticated
-using (
-  owner_id = auth.uid()
-  or public.alves_is_admin()
-  or exists (
-    select 1 from public.alves_playlist_shares s
-    where s.playlist_id = id and s.user_id = auth.uid()
-  )
-);
+create policy "alves playlist read owner shared recipient admin" on public.alves_playlists for select to authenticated
+using (public.alves_can_access_playlist(id));
 
 drop policy if exists "alves playlist insert owner" on public.alves_playlists;
-create policy "alves playlist insert owner"
-on public.alves_playlists for insert to authenticated
-with check (owner_id = auth.uid() or public.alves_is_admin());
+create policy "alves playlist insert owner" on public.alves_playlists for insert to authenticated
+with check (owner_id=auth.uid() or public.alves_is_admin());
 
 drop policy if exists "alves playlist update owner admin" on public.alves_playlists;
-create policy "alves playlist update owner admin"
-on public.alves_playlists for update to authenticated
-using (owner_id = auth.uid() or public.alves_is_admin())
-with check (owner_id = auth.uid() or public.alves_is_admin());
+create policy "alves playlist update owner admin" on public.alves_playlists for update to authenticated
+using (owner_id=auth.uid() or public.alves_is_admin())
+with check (owner_id=auth.uid() or public.alves_is_admin());
 
 drop policy if exists "alves playlist delete owner admin" on public.alves_playlists;
-create policy "alves playlist delete owner admin"
-on public.alves_playlists for delete to authenticated
-using (owner_id = auth.uid() or public.alves_is_admin());
+create policy "alves playlist delete owner admin" on public.alves_playlists for delete to authenticated
+using (owner_id=auth.uid() or public.alves_is_admin());
 
 drop policy if exists "alves shares read owner recipient admin" on public.alves_playlist_shares;
-create policy "alves shares read owner recipient admin"
-on public.alves_playlist_shares for select to authenticated
-using (
-  user_id = auth.uid()
-  or public.alves_is_admin()
-  or exists (
-    select 1 from public.alves_playlists p
-    where p.id = playlist_id and p.owner_id = auth.uid()
-  )
-);
+create policy "alves shares read owner recipient admin" on public.alves_playlist_shares for select to authenticated
+using (user_id=auth.uid() or public.alves_can_manage_playlist(playlist_id));
 
 drop policy if exists "alves shares manage owner admin" on public.alves_playlist_shares;
-create policy "alves shares manage owner admin"
-on public.alves_playlist_shares for all to authenticated
-using (
-  public.alves_is_admin()
-  or exists (
-    select 1 from public.alves_playlists p
-    where p.id = playlist_id and p.owner_id = auth.uid()
-  )
-)
-with check (
-  public.alves_is_admin()
-  or exists (
-    select 1 from public.alves_playlists p
-    where p.id = playlist_id and p.owner_id = auth.uid()
-  )
-);
+create policy "alves shares manage owner admin" on public.alves_playlist_shares for all to authenticated
+using (public.alves_can_manage_playlist(playlist_id))
+with check (public.alves_can_manage_playlist(playlist_id));
+
+create or replace function public.alves_share_playlist(p_playlist_id uuid,p_user_id uuid)
+returns void language plpgsql security definer set search_path=public as $$
+begin
+  if not public.alves_can_manage_playlist(p_playlist_id) then
+    raise exception 'Somente o dono ou administrador pode compartilhar esta lista';
+  end if;
+  if p_user_id=auth.uid() then raise exception 'Não é necessário compartilhar com a própria conta'; end if;
+  insert into public.alves_playlist_shares(playlist_id,user_id) values(p_playlist_id,p_user_id)
+  on conflict(playlist_id,user_id) do nothing;
+end; $$;
+revoke all on function public.alves_share_playlist(uuid,uuid) from public;
+grant execute on function public.alves_share_playlist(uuid,uuid) to authenticated;
 
 drop policy if exists "alves user state owner admin" on public.alves_user_state;
 create policy "alves user state owner admin"
