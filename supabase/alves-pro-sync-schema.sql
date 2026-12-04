@@ -31,12 +31,7 @@ create table if not exists public.alves_playlists (
   source_type text not null check (source_type in ('m3u','xtream')),
   is_shared boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint alves_playlist_source_check check (
-    (source_type = 'm3u' and source_url is not null and server_url is null)
-    or
-    (source_type = 'xtream' and server_url is not null and provider_username is not null and provider_password is not null)
-  )
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists public.alves_playlist_shares (
