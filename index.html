@@ -718,7 +718,7 @@ card.innerHTML=`<h2>Conta e sincronização na nuvem</h2><p class="muted small">
 </div>
 <p id="alves-sb-status" class="small muted" role="status" aria-live="polite">A conexão ainda precisa ser configurada.</p>
 <div class="divider"></div><h3>Compartilhar uma lista</h3><p class="small muted">Informe o UUID da conta Supabase do destinatário. O destinatário precisa ter criado uma conta no ALVES PRO.</p>
-<div class="actions"><select id="alves-share-list" class="input" style="min-width:180px;flex:1"><option value="">Escolha uma lista sua</option>${(window.__ALVES_PRO_STATE__?.profiles||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name||'Minha lista')+'</option>').join('')}</select><input id="alves-share-user" class="input" placeholder="UUID do usuário destinatário" style="flex:2;min-width:220px"><button class="btn" id="alves-share-add">Compartilhar</button></div>
+<div class="actions"><select id="alves-share-list" class="input" style="min-width:180px;flex:1"><option value="">Escolha uma lista sua</option>${((()=>{try{return JSON.parse(localStorage.getItem("alves-pro-state-v1")||"{}").profiles||[]}catch{return []}})()).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name||'Minha lista')+'</option>').join('')}</select><input id="alves-share-user" class="input" placeholder="UUID do usuário destinatário" style="flex:2;min-width:220px"><button class="btn" id="alves-share-add">Compartilhar</button></div>
 <p class="small muted">Apenas o dono e o administrador podem gerenciar as listas. Nunca informe aqui a chave service_role, senha do banco ou qualquer chave secreta.</p>`;
 grid.appendChild(card);
 const status=card.querySelector('#alves-sb-status');
