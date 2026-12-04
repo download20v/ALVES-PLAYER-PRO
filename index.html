@@ -480,7 +480,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
           if(!t)throw new Error('O provedor retornou uma playlist vazia.');
           if(/^<!doctype html|^<html|<body[\s>]/i.test(t))throw new Error('O provedor retornou uma página HTML em vez da playlist M3U. Confira o endereço e os dados de acesso.');
           if(/^[{[]/.test(t)&&!/^#EXTM3U/i.test(t))throw new Error('O provedor retornou JSON em vez de uma playlist M3U.');
-          const items=parseM3U(t);
+          const items=parseM3U(t,p.url);
           if(!items.length){
             if(!/^#EXTM3U/i.test(t)&&!/^#EXTINF/i.test(t))throw new Error('Resposta não reconhecida como M3U. Confira se o link é completo e está ativo.');
             throw new Error('A playlist foi recebida, mas não contém canais com endereços HTTP/HTTPS válidos.');
