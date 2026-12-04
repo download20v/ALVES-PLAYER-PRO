@@ -29,10 +29,6 @@ create table if not exists public.alves_playlists (
   owner_id uuid not null references auth.users(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 120),
   source_type text not null check (source_type in ('m3u','xtream')),
-  source_url text,
-  server_url text,
-  provider_username text,
-  provider_password text,
   is_shared boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -59,6 +55,11 @@ create table if not exists public.alves_user_state (
 -- IDs locais antigos do app não são UUID; usar local_id evita falha ao sincronizar.
 alter table public.alves_playlists add column if not exists local_id text;
 alter table public.alves_playlists add column if not exists encrypted_payload text;
+-- Remova colunas antigas de credenciais em texto puro, caso uma versão anterior tenha sido aplicada.
+alter table public.alves_playlists drop column if exists source_url;
+alter table public.alves_playlists drop column if exists server_url;
+alter table public.alves_playlists drop column if exists provider_username;
+alter table public.alves_playlists drop column if exists provider_password;
 alter table public.alves_playlists drop constraint if exists alves_playlist_source_check;
 alter table public.alves_playlists add constraint alves_playlist_source_check
   check (source_type in ('m3u','xtream') and local_id is not null and encrypted_payload is not null);
