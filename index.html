@@ -532,7 +532,7 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
         result.innerHTML=lines.join('')+'<p class="muted small">2/2 · Lendo a lista M3U ativa…</p>';
         try{
           const source=await fetchText(p.url);
-          if(!/^\\s*#EXTM3U(?:\\s|$)/im.test(source))throw new Error('O endereço respondeu, mas o conteúdo não parece ser uma playlist M3U.');
+          if(!/^\s*#EXTM3U(?:\s|$)/im.test(source))throw new Error('O endereço respondeu, mas o conteúdo não parece ser uma playlist M3U.');
           const items=parseM3U(source,p.url);
           if(!items.length)throw new Error('A playlist foi recebida, mas nenhum endereço de canal válido foi encontrado.');
           lines.push('<p class="diag-ok">✓ Lista M3U: acessível · '+items.length.toLocaleString('pt-BR')+' itens reconhecidos</p>');
