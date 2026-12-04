@@ -692,5 +692,50 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
     }
   </script>
 <!-- ALVES PRO release: home-entry-fix-v3 2026-12-04 -->
+
+<script>
+/* ALVES PRO — autenticação e sincronização Supabase (configuração pública no dispositivo) */
+(()=>{'use strict';
+const KEY='alves-pro-supabase-config-v1';
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
+let client=null,loading=null;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(m){const el=document.querySelector('#toast');if(el){el.textContent=m;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),3800)}else alert(m)}
+async function sdk(){if(window.supabase?.createClient)return window.supabase;if(!loading)loading=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=()=>resolve(window.supabase);s.onerror=()=>reject(Error('Não foi possível carregar a biblioteca Supabase.'));document.head.appendChild(s)});return loading}
+async function getClient(){const c=cfg();if(!c.url||!c.key)throw Error('Configure a URL e a chave pública do Supabase.');const lib=await sdk();if(!client)client=lib.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return client}
+function inject(){const main=document.querySelector('#main');if(!main||!location.hash.startsWith('#settings')||document.querySelector('#alves-cloud-card'))return;
+const grid=main.querySelector('.settings-grid');if(!grid)return;
+const c=cfg(),card=document.createElement('section');card.className='card wide';card.id='alves-cloud-card';
+card.innerHTML=`<h2>Conta e sincronização na nuvem</h2><p class="muted small">Conecte seu projeto Supabase gratuito para manter suas listas e preferências sincronizadas entre aparelhos. O vídeo continua vindo diretamente do provedor.</p>
+<div class="settings-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+<label class="small">Project URL<input class="input" id="alves-sb-url" type="url" placeholder="https://seu-projeto.supabase.co" value="${esc(c.url||'')}" autocomplete="url"></label>
+<label class="small">Publishable key / anon public key<input class="input" id="alves-sb-key" type="password" placeholder="Chave pública do projeto" value="${esc(c.key||'')}" autocomplete="off"></label>
+<label class="small">E-mail<input class="input" id="alves-sb-email" type="email" placeholder="seu@email.com" autocomplete="email"></label>
+<label class="small">Senha da conta<input class="input" id="alves-sb-pass" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="current-password"></label>
+</div>
+<div class="actions" style="flex-wrap:wrap;margin-top:12px">
+<button class="btn" id="alves-sb-save">Salvar conexão</button><button class="btn" id="alves-sb-signup">Criar conta</button><button class="btn primary" id="alves-sb-login">Entrar</button><button class="btn" id="alves-sb-logout">Sair</button><button class="btn" id="alves-sb-sync">Sincronizar listas</button>
+</div>
+<p id="alves-sb-status" class="small muted" role="status" aria-live="polite">A conexão ainda precisa ser configurada.</p>
+<div class="divider"></div><h3>Compartilhar uma lista</h3><p class="small muted">Informe o UUID da conta Supabase do destinatário. O destinatário precisa ter criado uma conta no ALVES PRO.</p>
+<div class="actions"><select id="alves-share-list" class="input" style="min-width:180px;flex:1"><option value="">Escolha uma lista sua</option>${(window.__ALVES_PRO_STATE__?.profiles||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name||'Minha lista')+'</option>').join('')}</select><input id="alves-share-user" class="input" placeholder="UUID do usuário destinatário" style="flex:2;min-width:220px"><button class="btn" id="alves-share-add">Compartilhar</button></div>
+<p class="small muted">Apenas o dono e o administrador podem gerenciar as listas. Nunca informe aqui a chave service_role, senha do banco ou qualquer chave secreta.</p>`;
+grid.appendChild(card);
+const status=card.querySelector('#alves-sb-status');
+(async()=>{try{const sb=await getClient(),{data:{session}}=await sb.auth.getSession();status.textContent=session?'Conectado como '+session.user.email+' · UUID: '+session.user.id:'Projeto configurado. Entre ou crie sua conta para ativar a sincronização.'}catch(e){status.textContent=e.message}})();
+}
+function state(){try{return JSON.parse(localStorage.getItem('alves-pro-state-v1')||'{}')}catch{return {}}}
+function setStatus(m){const e=document.querySelector('#alves-sb-status');if(e)e.textContent=m}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;if(!id.startsWith('alves-'))return;b.disabled=true;try{
+if(id==='alves-sb-save'){const url=document.querySelector('#alves-sb-url').value.trim().replace(/\/$/,''),key=document.querySelector('#alves-sb-key').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key)throw Error('Informe uma Project URL válida e a chave pública.');localStorage.setItem(KEY,JSON.stringify({url,key}));client=null;await getClient();setStatus('Conexão salva neste aparelho. Agora crie uma conta ou entre.');}
+if(id==='alves-sb-signup'||id==='alves-sb-login'){const email=document.querySelector('#alves-sb-email').value.trim(),password=document.querySelector('#alves-sb-pass').value;if(!email||password.length<6)throw Error('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');const sb=await getClient();const result=id==='alves-sb-signup'?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;setStatus(id==='alves-sb-signup'&&!result.data.session?'Conta criada. Confira seu e-mail para confirmar o cadastro.':'Login realizado: '+(result.data.user?.email||email));}
+if(id==='alves-sb-logout'){const sb=await getClient();const {error}=await sb.auth.signOut();if(error)throw error;setStatus('Sessão encerrada.');}
+if(id==='alves-sb-sync'){const sb=await getClient(),{data:{session}}=await sb.auth.getSession();if(!session)throw Error('Entre na sua conta antes de sincronizar.');const uid=session.user.id,local=state(),profiles=Array.isArray(local.profiles)?local.profiles:[];const rows=profiles.map(p=>({id:p.id,owner_id:uid,name:p.name||'Minha lista',source_type:p.type==='xtream'?'xtream':'m3u',source_url:p.type==='xtream'?null:p.url,server_url:p.type==='xtream'?p.base:null,provider_username:p.type==='xtream'?p.username:null,provider_password:p.type==='xtream'?p.password:null,is_shared:false,updated_at:new Date().toISOString()}));if(rows.length){const {error}=await sb.from('alves_playlists').upsert(rows,{onConflict:'id'});if(error)throw error}const {data,error}=await sb.from('alves_playlists').select('*').order('updated_at',{ascending:false});if(error)throw error;const merged=new Map(profiles.map(p=>[p.id,p]));for(const p of data||[]){const item={id:p.id,name:p.name,type:p.source_type==='xtream'?'xtream':'m3u',...(p.source_type==='xtream'?{base:p.server_url,username:p.provider_username,password:p.provider_password}:{url:p.source_url})};if(!merged.has(p.id))merged.set(p.id,item)}local.profiles=[...merged.values()];localStorage.setItem('alves-pro-state-v1',JSON.stringify(local));setStatus('Sincronização concluída: '+(data||[]).length+' lista(s) disponíveis para esta conta. Recarregue o aplicativo para atualizar a tela.');}
+if(id==='alves-share-add'){const sb=await getClient(),{data:{session}}=await sb.auth.getSession();if(!session)throw Error('Entre na sua conta primeiro.');const playlist_id=document.querySelector('#alves-share-list').value,user_id=document.querySelector('#alves-share-user').value.trim();if(!playlist_id||!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(user_id))throw Error('Selecione uma lista e informe um UUID válido.');const {error}=await sb.rpc('alves_share_playlist',{p_playlist_id:playlist_id,p_user_id:user_id});if(error)throw error;setStatus('Lista compartilhada com a conta informada.');}
+}catch(err){setStatus('Não foi possível concluir: '+(err.message||'erro desconhecido'));}finally{b.disabled=false}});
+const mo=new MutationObserver(inject);mo.observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inject);else inject();
+})();
+</script>
+
 </body>
 </html>
