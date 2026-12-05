@@ -329,9 +329,15 @@ app.post("/api/webhooks/mercadopago",async(req,res)=>{
       if(payment.status!=="approved")return res.status(200).json({received:true,activated:false});
       const [userId,planId]=String(payment.external_reference||"").split(":");
       if(!userId||!PLAN_CATALOG[planId])return res.status(200).json({received:true,activated:false});
-      await sbRequest("alves_payments?mp_payment_id=eq."+encodeURIComponent(String(payment.id)),{method:"PATCH",body:JSON.stringify({status:"approved",mp_payment_id:String(payment.id),updated_at:new Date().toISOString()})}).catch(async()=>{
-        await sbRequest("alves_payments",{method:"POST",body:JSON.stringify({user_id:userId,plan:planId,amount:payment.transaction_amount,currency:"BRL",status:"approved",mp_payment_id:String(payment.id),created_at:new Date().toISOString()})});
-      });
+      const paymentId=String(payment.id);
+      const existing=await sbRequest("alves_payments?select=id&mp_payment_id=eq."+encodeURIComponent(paymentId));
+      if(existing?.length){
+        await sbRequest("alves_payments?id=eq."+encodeURIComponent(existing[0].id),{method:"PATCH",body:JSON.stringify({status:"approved",updated_at:new Date().toISOString()})});
+      }else{
+        const pending=await sbRequest("alves_payments?select=id&user_id=eq."+encodeURIComponent(userId)+"&plan=eq."+encodeURIComponent(planId)+"&status=eq.pending&order=created_at.desc&limit=1");
+        if(pending?.length) await sbRequest("alves_payments?id=eq."+encodeURIComponent(pending[0].id),{method:"PATCH",body:JSON.stringify({status:"approved",mp_payment_id:paymentId,updated_at:new Date().toISOString()})});
+        else await sbRequest("alves_payments",{method:"POST",body:JSON.stringify({user_id:userId,plan:planId,amount:payment.transaction_amount,currency:"BRL",status:"approved",mp_payment_id:paymentId,created_at:new Date().toISOString()})});
+      }
       await saveSubscription(userId,planId,"active");
       return res.json({received:true,activated:true});
     }
@@ -339,7 +345,7 @@ app.post("/api/webhooks/mercadopago",async(req,res)=>{
       const sub=await mpGet("/preapproval/"+encodeURIComponent(id));
       const [userId]=String(sub.external_reference||"").split(":");
       if(!userId)return res.status(200).json({received:true,activated:false});
-      const status=sub.status==="authorized"?"active":(sub.status==="cancelled"?"cancelled":"pending");
+      const status=sub.status==="authorized"?"active":(sub.status==="cancelled"?"cancelled":(sub.status==="paused"?"blocked":"pending"));
       const now=new Date(),expires=addMonths(now,1);
       await sbRequest("alves_subscriptions?on_conflict=user_id",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify({user_id:userId,plan:"monthly_recurring",status,starts_at:now.toISOString(),expires_at:status==="active"?expires.toISOString():null,mp_preapproval_id:String(sub.id),updated_at:now.toISOString()})});
       return res.json({received:true,activated:status==="active"});
