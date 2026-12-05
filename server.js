@@ -18,7 +18,7 @@ app.use((req,res,next)=>{
     res.setHeader('Access-Control-Allow-Origin',origin);
     res.setHeader('Vary','Origin');
     res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers','Content-Type, Range');
+    res.setHeader('Access-Control-Allow-Headers','Content-Type, Authorization, Range');
     res.setHeader('Access-Control-Expose-Headers','Accept-Ranges, Content-Length, Content-Range, Content-Type');
   }
   if(req.method==='OPTIONS') return res.sendStatus(origin && ALLOWED_ORIGINS.has(origin)?204:403);
@@ -328,7 +328,7 @@ app.post("/api/webhooks/mercadopago",async(req,res)=>{
       const payment=await mpGet("/v1/payments/"+encodeURIComponent(id));
       if(payment.status!=="approved")return res.status(200).json({received:true,activated:false});
       const [userId,planId]=String(payment.external_reference||"").split(":");
-      if(!userId||!PLAN_CATALOG[planId])return res.status(200).json({received:true,activated:false});
+      if(!userId||(!PLAN_CATALOG[planId]&&planId!=="monthly_recurring"))return res.status(200).json({received:true,activated:false});
       const paymentId=String(payment.id);
       const existing=await sbRequest("alves_payments?select=id&mp_payment_id=eq."+encodeURIComponent(paymentId));
       if(existing?.length){
@@ -338,7 +338,10 @@ app.post("/api/webhooks/mercadopago",async(req,res)=>{
         if(pending?.length) await sbRequest("alves_payments?id=eq."+encodeURIComponent(pending[0].id),{method:"PATCH",body:JSON.stringify({status:"approved",mp_payment_id:paymentId,updated_at:new Date().toISOString()})});
         else await sbRequest("alves_payments",{method:"POST",body:JSON.stringify({user_id:userId,plan:planId,amount:payment.transaction_amount,currency:"BRL",status:"approved",mp_payment_id:paymentId,created_at:new Date().toISOString()})});
       }
-      await saveSubscription(userId,planId,"active");
+      if(planId==="monthly_recurring"){
+        const now=new Date(),expires=addMonths(now,1);
+        await sbRequest("alves_subscriptions?on_conflict=user_id",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify({user_id:userId,plan:planId,status:"active",starts_at:now.toISOString(),expires_at:expires.toISOString(),updated_at:now.toISOString()})});
+      }else await saveSubscription(userId,planId,"active");
       return res.json({received:true,activated:true});
     }
     if(type==="subscription_preapproval"||type==="subscription_authorized_payment"){
