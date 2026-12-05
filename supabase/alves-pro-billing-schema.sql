@@ -37,15 +37,27 @@ create index if not exists alves_subscriptions_status_expiry_idx
 alter table public.alves_subscriptions enable row level security;
 alter table public.alves_payments enable row level security;
 
-drop policy if exists "alves customer reads own subscription" on public.alves_subscriptions;
-create policy "alves customer reads own subscription"
-  on public.alves_subscriptions for select to authenticated
-  using (user_id = auth.uid());
-
-drop policy if exists "alves customer reads own payments" on public.alves_payments;
-create policy "alves customer reads own payments"
-  on public.alves_payments for select to authenticated
-  using (user_id = auth.uid());
+do $
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'alves_subscriptions'
+      and policyname = 'alves customer reads own subscription'
+  ) then
+    create policy "alves customer reads own subscription"
+      on public.alves_subscriptions for select to authenticated
+      using (user_id = auth.uid());
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'alves_payments'
+      and policyname = 'alves customer reads own payments'
+  ) then
+    create policy "alves customer reads own payments"
+      on public.alves_payments for select to authenticated
+      using (user_id = auth.uid());
+  end if;
+end $;
 
 revoke all on public.alves_subscriptions from anon, authenticated;
 revoke all on public.alves_payments from anon, authenticated;
