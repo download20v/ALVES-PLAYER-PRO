@@ -589,7 +589,17 @@ var e,t,r="function"==typeof Symbol?Symbol:{},i=r.iterator||"@@iterator",n=r.toS
       if(box&&!box.querySelector('#video')){const v=document.createElement('video');v.id='video';v.controls=true;v.playsInline=true;v.autoplay=true;box.insertBefore(v,$('.player-tools'))}
       video=$('#video');
     }
-    function showPlayer(src,title,live,resumeKey){
+    async function showPlayer(src,title,live,resumeKey){
+      try{
+        const accountClient=window.__alvesSupabaseClient;
+        if(!accountClient){toast('Entre na sua conta e consulte seu plano em Configurações antes de reproduzir.');go('settings');return}
+        const sessionResult=await accountClient.auth.getSession(),session=sessionResult.data.session;
+        if(!session){toast('Entre na sua conta ALVES PRO para validar sua assinatura.');go('settings');return}
+        const billingResponse=await fetch('https://alves-pro-api.onrender.com/api/billing/status',{headers:{Authorization:'Bearer '+session.access_token}});
+        const billing=await billingResponse.json().catch(()=>({}));
+        if(!billingResponse.ok)throw new Error(billing.error||'Não foi possível verificar sua assinatura.');
+        if(!billing.active&&!billing.admin){toast('Seu acesso ainda não está ativo. Escolha um plano em Configurações.');go('settings');return}
+      }catch(accessError){toast(accessError.message||'Não foi possível validar o acesso.');go('settings');return}
       closePlayer(false);$('#player-title').textContent=title;$('#player-error').classList.add('hidden');$('#player-modal').classList.remove('hidden');
       video.playbackRate=1;video.autoplay=true;video.muted=true;video.playsInline=true;$('#speed').value='1';
       activePlayback={src,title,live,resumeKey,kind:playback?.kind||'',item:playback?.item||null,profileId:state.activeId||''};
